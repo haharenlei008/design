@@ -126,6 +126,13 @@
               <small id="playSubtitle">随机讲一个睡前故事</small>
             </div>
           </div>
+          <a class="music-platform-entry" id="musicPlatformQuickEntry" href="./content-library.html?device=offline&tab=platform" hidden>
+            <span class="music-platform-logo" aria-hidden="true">♪</span>
+            <span>
+              <strong id="musicPlatformQuickTitle">连接音乐账号</strong>
+              <small id="musicPlatformQuickSubtitle">设备在线后可发送</small>
+            </span>
+          </a>
           <div class="play-actions" aria-label="随机播放">
             <button class="random-button" type="button" aria-label="随机播放" aria-disabled="true" disabled>
               <img src="./图标/图标1.png" alt="" />
@@ -315,6 +322,20 @@
                   <small>管理灯光、亮度与设备偏好</small>
                 </span>
               </button>
+              <button class="menu-action menu-primary-action" type="button" data-menu-action="music-account" aria-controls="musicAccountPanel">
+                <span class="menu-action-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" focusable="false">
+                    <circle cx="17" cy="29" r="6"></circle>
+                    <path d="M23 29V11l14-3v18"></path>
+                    <circle cx="37" cy="32" r="6"></circle>
+                    <path d="M23 16l14-3"></path>
+                  </svg>
+                </span>
+                <span class="menu-item-copy">
+                  <strong>音乐账号</strong>
+                  <small id="musicProviderStatus">未连接平台账号</small>
+                </span>
+              </button>
               <button class="menu-action menu-primary-action" type="button" data-menu-action="companion-copy">
                 <span class="menu-action-icon" aria-hidden="true">
                   <svg viewBox="0 0 48 48" focusable="false">
@@ -364,10 +385,38 @@
             </div>
             <p class="history-panel-hint" id="playHistoryHint" aria-live="polite"></p>
           </section>
+
+          <section class="music-account-panel" id="musicAccountPanel" aria-label="音乐账号" aria-hidden="true">
+            <div class="history-panel-head">
+              <button class="history-back-button" id="closeMusicAccountButton" type="button" aria-label="返回功能中心">‹</button>
+              <div>
+                <p>音乐账号</p>
+                <small>连接后可搜索平台曲库，设备在线后发送播放</small>
+              </div>
+              <span class="history-online-status is-offline" id="musicAccountBadge">未连接</span>
+            </div>
+
+            <div class="music-account-card" id="musicAccountCard">
+              <span class="music-account-logo" id="musicAccountLogo" aria-hidden="true">♪</span>
+              <div class="music-account-copy">
+                <strong id="musicAccountTitle">连接 QQ音乐账号</strong>
+                <small id="musicAccountSubtitle">首版优先支持 TME/酷狗链路；网易云音乐作为待接入预留</small>
+              </div>
+            </div>
+
+            <div class="music-account-actions">
+              <button class="music-account-button primary" id="authorizeMusicButton" type="button">模拟授权 QQ音乐</button>
+              <button class="music-account-button" id="expireMusicButton" type="button">模拟授权过期</button>
+              <button class="music-account-button danger" id="disconnectMusicButton" type="button">解绑账号</button>
+            </div>
+
+            <a class="music-account-library-link" id="musicAccountLibraryLink" href="./content-library.html?device=offline&tab=platform">去平台曲库</a>
+            <p class="history-panel-hint" id="musicAccountHint" aria-live="polite"></p>
+          </section>
         </aside>
       </main>
     </div>
 
-    <script src="./app.js"></script>
+    <script src="./app.js?v=20260601"></script>
   </body>
 </html>

@@ -17,7 +17,7 @@ const modeDefaults = ["story", "music", "sleep", "parent"];
 const lightModes = ["渐变", "跑马", "呼吸", "长亮"];
 const steadyChannels = ["红光亮度", "黄光亮度", "蓝光亮度"];
 const rotationModes = ["低速", "中速", "高速", "停止旋转"];
-const contentLibraryTabs = ["官方内容", "我的内容", "专题"];
+const contentLibraryTabs = ["官方内容", "我的内容", "平台曲库", "专题"];
 const contentLibrarySubcategories = ["冒险", "晚安", "节奏", "互动"];
 const officialContentCoverFiles = ["little-mermaid-cover", "goodnight-bear-cover", "number-song-cover", "color-game-cover"];
 const requiredContentLibraryIconFiles = [
@@ -164,8 +164,32 @@ assert(indexHtml.includes('id="playHistoryEmpty"'), "index.html should include p
 assert(offlineHtml.includes('id="playHistoryEmpty"'), "offline.html should include playback history empty state");
 assert(indexHtml.includes('data-history-online="true"'), "online page should mark playback history as replay-capable");
 assert(offlineHtml.includes('data-history-online="false"'), "offline page should mark playback history replay as disabled");
+assert(indexHtml.includes('data-menu-action="music-account"'), "index.html should expose music account management in the side menu");
+assert(indexHtml.includes('id="musicAccountPanel"'), "index.html should include a music account management panel");
+assert(indexHtml.includes('id="musicProviderStatus"'), "index.html should display music provider authorization status");
+assert(indexHtml.includes('id="musicPlatformQuickEntry"'), "index.html should expose a music platform quick entry in music mode");
+assert(offlineHtml.includes('data-menu-action="music-account"'), "offline.html should expose music account management in the side menu");
+assert(offlineHtml.includes('id="musicAccountPanel"'), "offline.html should include a music account management panel");
+assert(contentLibraryHtml.includes('data-library-tab="platform"'), "content-library.html should include platform library tab control");
+assert(contentLibraryHtml.includes('id="platformProviderList"'), "content-library.html should include platform provider choices");
+assert(contentLibraryHtml.includes('id="platformLibraryPanel"'), "content-library.html should include platform library panel");
+assert(contentLibraryHtml.includes('id="platformSearchInput"'), "content-library.html should include platform search input");
+assert(contentLibraryHtml.includes('id="platformPlaylistList"'), "content-library.html should include user playlist list");
+assert(contentLibraryHtml.includes('id="platformTrackList"'), "content-library.html should include platform track search results");
+for (const providerName of ["QQ音乐", "酷狗音乐", "网易云音乐"]) {
+  assert(contentLibraryHtml.includes(providerName), `content-library.html should mention ${providerName} provider status`);
+}
+for (const permissionLabel of ["完整可播", "试听可播", "需会员", "无版权"]) {
+  assert(contentLibraryJs.includes(permissionLabel), `content-library.js should render ${permissionLabel} platform permission state`);
+}
 assert(appJs.includes('const PLAY_HISTORY_STORAGE_KEY'), "app.js should define localStorage key for playback history");
 assert(appJs.includes('const CONTENT_LIBRARY_STORAGE_KEY'), "app.js should define localStorage key for content library");
+assert(appJs.includes('const MUSIC_ACCOUNT_STORAGE_KEY'), "app.js should define localStorage key for music account authorization");
+assert(appJs.includes("let musicAuthMemoryState"), "app.js should keep an in-memory music account fallback when localStorage is unavailable");
+assert(appJs.includes("function getMusicAuthStatus"), "app.js should expose music provider auth status for side menu and quick entry");
+assert(appJs.includes("function authorizeMusicProvider"), "app.js should simulate music provider authorization");
+assert(appJs.includes("function renderMusicAccountPanel"), "app.js should render music account status");
+assert(appJs.includes("function updateMusicPlatformQuickEntry"), "app.js should update music-mode platform quick entry");
 assert(appJs.includes("function renderPlayHistory"), "app.js should render playback history records");
 assert(appJs.includes("function addPlayHistoryRecord"), "app.js should add successful playback records");
 assert(appJs.includes("function replayPlayHistoryRecord"), "app.js should support replaying history records");
@@ -180,6 +204,20 @@ assert(appJs.includes("addContentLibraryItem(\"ai\""), "AI send success should a
 assert(appJs.includes("library: \"内容库\""), "playback history should support content library records");
 assert(contentLibraryJs.includes("const CONTENT_LIBRARY_STORAGE_KEY"), "content-library.js should define localStorage key for content library");
 assert(contentLibraryJs.includes("const PLAY_HISTORY_STORAGE_KEY"), "content-library.js should define localStorage key for playback history");
+assert(contentLibraryJs.includes("const MUSIC_ACCOUNT_STORAGE_KEY"), "content-library.js should define localStorage key for music account authorization");
+assert(contentLibraryJs.includes("let musicAuthMemoryState"), "content-library.js should keep an in-memory music account fallback when localStorage is unavailable");
+assert(contentLibraryJs.includes("const platformAdapters"), "content-library.js should define mock platform adapters");
+for (const adapterFn of [
+  "getAuthStatus",
+  "authorize",
+  "searchTracks",
+  "getUserPlaylists",
+  "getPlaylistTracks",
+  "buildDevicePlaylist",
+  "syncToDevice",
+]) {
+  assert(contentLibraryJs.includes(adapterFn), `content-library.js should expose ${adapterFn} in the platform adapter contract`);
+}
 assert(contentLibraryJs.includes("coverImage"), "content-library.js should expose coverImage for content items");
 assert(contentLibraryJs.includes("coverAlt"), "content-library.js should expose coverAlt for accessible cover art");
 assert(contentLibraryJs.includes("./assets/images/content-library/little-mermaid-cover.png"), "content-library.js should define the default AI cover asset from the cropped asset set");
@@ -209,9 +247,18 @@ assert(contentLibraryJs.includes("function toggleContentFavorite"), "content-lib
 assert(contentLibraryJs.includes("function toggleContentPreview"), "content-library.js should handle prototype audio preview");
 assert(contentLibraryJs.includes("function sendContentLibraryItem"), "content-library.js should send content library items");
 assert(contentLibraryJs.includes('addPlayHistoryRecord(item.kind === "ai" ? "ai" : "library"'), "content-library.js should save library sends to playback history");
+assert(contentLibraryJs.includes('addPlayHistoryRecord("platform"'), "content-library.js should save platform sends to playback history");
+assert(contentLibraryJs.includes('activeContentLibraryTab !== "platform"'), "content-library.js should not open the default content detail over the platform library");
+assert(contentLibraryJs.includes("platformTrackId"), "content-library.js should persist platform track ids in device payloads");
+assert(contentLibraryJs.includes("playKind"), "content-library.js should persist full vs preview playback kind");
 assert(contentLibraryJs.includes("设备在线后可发送播放"), "content-library.js should disable send in offline mode");
 assert(stylesCss.includes(".history-panel"), "styles.css should style playback history panel");
 assert(stylesCss.includes(".history-record"), "styles.css should style individual playback records");
+assert(stylesCss.includes(".music-account-panel"), "styles.css should style music account management panel");
+assert(stylesCss.includes(".music-platform-entry"), "styles.css should style music platform quick entry");
+assert(stylesCss.includes(".platform-library-panel"), "styles.css should style platform library surface");
+assert(stylesCss.includes(".platform-track-card"), "styles.css should style platform track result cards");
+assert(stylesCss.includes(".platform-permission"), "styles.css should style platform playback permission labels");
 assert(stylesCss.includes(".play-actions"), "styles.css should style the play-panel action group");
 assert(stylesCss.includes(".content-library-button--side"), "styles.css should style the left-side content library entry");
 assert(stylesCss.includes(".content-library-page"), "styles.css should style the standalone content library page");

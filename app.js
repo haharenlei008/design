@@ -188,6 +188,21 @@ const playHistoryList = document.getElementById("playHistoryList");
 const playHistoryEmpty = document.getElementById("playHistoryEmpty");
 const playHistoryHint = document.getElementById("playHistoryHint");
 const closePlayHistoryButton = document.getElementById("closePlayHistoryButton");
+const musicPlatformQuickEntry = document.getElementById("musicPlatformQuickEntry");
+const musicPlatformQuickTitle = document.getElementById("musicPlatformQuickTitle");
+const musicPlatformQuickSubtitle = document.getElementById("musicPlatformQuickSubtitle");
+const musicProviderStatus = document.getElementById("musicProviderStatus");
+const musicAccountPanel = document.getElementById("musicAccountPanel");
+const closeMusicAccountButton = document.getElementById("closeMusicAccountButton");
+const musicAccountBadge = document.getElementById("musicAccountBadge");
+const musicAccountLogo = document.getElementById("musicAccountLogo");
+const musicAccountTitle = document.getElementById("musicAccountTitle");
+const musicAccountSubtitle = document.getElementById("musicAccountSubtitle");
+const authorizeMusicButton = document.getElementById("authorizeMusicButton");
+const expireMusicButton = document.getElementById("expireMusicButton");
+const disconnectMusicButton = document.getElementById("disconnectMusicButton");
+const musicAccountLibraryLink = document.getElementById("musicAccountLibraryLink");
+const musicAccountHint = document.getElementById("musicAccountHint");
 const modalBackdrop = document.getElementById("modalBackdrop");
 const appModal = document.getElementById("appModal");
 const randomThemeTitle = document.getElementById("randomThemeTitle");
@@ -308,6 +323,7 @@ let modeBackgroundTimer = null;
 let modeCardPulseTimer = null;
 let playHistoryRecords = [];
 let contentLibraryState = { favoriteOfficialIds: [], myItems: [] };
+let musicAuthMemoryState = null;
 let deviceControlState = {
   lightsOn: true,
   lightEffect: "crossfade",
@@ -332,12 +348,19 @@ const MODE_BACKGROUND_TRANSITION_MS = 360;
 const MODE_CONTENT_TRANSITION_MS = 320;
 const PLAY_HISTORY_STORAGE_KEY = "ai-projector-play-history-v1";
 const CONTENT_LIBRARY_STORAGE_KEY = "ai-projector-content-library-v1";
+const MUSIC_ACCOUNT_STORAGE_KEY = "ai-projector-music-account-v1";
 const PLAY_HISTORY_MAX_RECORDS = 20;
+const musicProviderConfig = {
+  qq: { name: "QQ音乐", shortName: "QQ", entitlement: "豪华绿钻 · 可播会员曲库" },
+  kugou: { name: "酷狗音乐", shortName: "KG", entitlement: "VIP 账号 · 可播曲库组件" },
+  netease: { name: "网易云音乐", shortName: "NE", entitlement: "待接入 / 商务授权中" },
+};
 const playHistoryTypeLabels = {
   random: "随机播放",
   ai: "AI 生成",
   voice: "语音留言",
   library: "内容库",
+  platform: "平台曲库",
 };
 
 function resizeStage() {
@@ -793,6 +816,169 @@ function showPlayHistoryHint(message) {
   }, 2200);
 }
 
+function normalizeMusicAuthState(state = {}) {
+  const provider = musicProviderConfig[state.provider] ? state.provider : "qq";
+  const providerConfig = musicProviderConfig[provider];
+  const rawStatus = ["connected", "expired"].includes(state.status) ? state.status : "disconnected";
+
+  return {
+    provider,
+    status: provider === "netease" ? "disconnected" : rawStatus,
+    displayName: String(state.displayName || "小宇宙家长").trim(),
+    maskedId: String(state.maskedId || "138****8888").trim(),
+    entitlement: String(state.entitlement || providerConfig.entitlement).trim(),
+    updatedAt: state.updatedAt || new Date().toISOString(),
+  };
+}
+
+function getMusicAuthStatus() {
+  let storedState = null;
+
+  try {
+    storedState = window.localStorage?.getItem(MUSIC_ACCOUNT_STORAGE_KEY) ?? null;
+  } catch (error) {
+    storedState = null;
+  }
+
+  if (storedState === null) {
+    return musicAuthMemoryState ? normalizeMusicAuthState(musicAuthMemoryState) : normalizeMusicAuthState();
+  }
+
+  try {
+    return normalizeMusicAuthState(JSON.parse(storedState));
+  } catch (error) {
+    return normalizeMusicAuthState();
+  }
+}
+
+function saveMusicAuthStatus(state) {
+  musicAuthMemoryState = normalizeMusicAuthState(state);
+  try {
+    window.localStorage?.setItem(MUSIC_ACCOUNT_STORAGE_KEY, JSON.stringify(musicAuthMemoryState));
+  } catch (error) {
+    showMusicAccountHint("当前浏览器暂时无法保存音乐账号状态");
+  }
+}
+
+function authorizeMusicProvider(provider = "qq") {
+  const providerKey = musicProviderConfig[provider] && provider !== "netease" ? provider : "qq";
+  const providerConfig = musicProviderConfig[providerKey];
+  saveMusicAuthStatus({
+    provider: providerKey,
+    status: "connected",
+    displayName: providerKey === "kugou" ? "酷狗宝宝会员" : "小宇宙家长",
+    maskedId: providerKey === "kugou" ? "kg****2026" : "138****8888",
+    entitlement: providerConfig.entitlement,
+    updatedAt: new Date().toISOString(),
+  });
+  renderMusicAccountPanel();
+  updateMusicPlatformQuickEntry();
+  showMusicAccountHint(`已连接${providerConfig.name}，可以去平台曲库搜索`);
+}
+
+function expireMusicProvider() {
+  const authStatus = getMusicAuthStatus();
+  saveMusicAuthStatus({
+    ...authStatus,
+    status: "expired",
+    updatedAt: new Date().toISOString(),
+  });
+  renderMusicAccountPanel();
+  updateMusicPlatformQuickEntry();
+  showMusicAccountHint("已模拟授权过期，需要重新授权");
+}
+
+function disconnectMusicProvider() {
+  musicAuthMemoryState = null;
+  try {
+    window.localStorage?.removeItem(MUSIC_ACCOUNT_STORAGE_KEY);
+  } catch (error) {
+    showMusicAccountHint("当前浏览器暂时无法解绑音乐账号");
+  }
+  renderMusicAccountPanel();
+  updateMusicPlatformQuickEntry();
+  showMusicAccountHint("已解绑音乐账号");
+}
+
+function showMusicAccountHint(message) {
+  if (!musicAccountHint) return;
+
+  musicAccountHint.textContent = message || "";
+  if (!message) return;
+
+  clearTimeout(showMusicAccountHint.timer);
+  showMusicAccountHint.timer = setTimeout(() => {
+    musicAccountHint.textContent = "";
+  }, 2400);
+}
+
+function renderMusicAccountPanel() {
+  const authStatus = getMusicAuthStatus();
+  const provider = musicProviderConfig[authStatus.provider] || musicProviderConfig.qq;
+  const isConnected = authStatus.status === "connected";
+  const isExpired = authStatus.status === "expired";
+  const statusCopy = isConnected ? `${provider.name}已连接` : isExpired ? `${provider.name}授权过期` : "未连接平台账号";
+
+  if (musicProviderStatus) musicProviderStatus.textContent = statusCopy;
+  if (musicAccountBadge) {
+    musicAccountBadge.textContent = isConnected ? "已连接" : isExpired ? "已过期" : "未连接";
+    musicAccountBadge.classList.toggle("is-offline", !isConnected);
+  }
+  if (musicAccountLogo) musicAccountLogo.textContent = provider.shortName;
+  if (musicAccountTitle) {
+    musicAccountTitle.textContent = isConnected ? `${provider.name} · ${authStatus.displayName}` : isExpired ? `${provider.name}需要重新授权` : "连接 QQ音乐账号";
+  }
+  if (musicAccountSubtitle) {
+    musicAccountSubtitle.textContent = isConnected
+      ? `${authStatus.maskedId} · ${authStatus.entitlement}`
+      : isExpired
+        ? "授权已过期，重新授权后可继续搜索平台曲库"
+        : "首版优先支持 TME/酷狗链路；网易云音乐作为待接入预留";
+  }
+  if (authorizeMusicButton) {
+    authorizeMusicButton.textContent = isExpired ? `重新授权${provider.name}` : "模拟授权 QQ音乐";
+  }
+  if (expireMusicButton) {
+    expireMusicButton.disabled = !isConnected;
+    expireMusicButton.setAttribute("aria-disabled", String(!isConnected));
+  }
+  if (disconnectMusicButton) {
+    disconnectMusicButton.disabled = !isConnected && !isExpired;
+    disconnectMusicButton.setAttribute("aria-disabled", String(!isConnected && !isExpired));
+  }
+  if (musicAccountLibraryLink) {
+    musicAccountLibraryLink.href = `./content-library.html?device=${isOffline ? "offline" : "online"}&tab=platform`;
+    musicAccountLibraryLink.textContent = isConnected ? "去平台曲库" : "去连接平台曲库";
+  }
+}
+
+function updateMusicPlatformQuickEntry() {
+  if (!musicPlatformQuickEntry) return;
+
+  const isMusicMode = app.dataset.mode === "music";
+  musicPlatformQuickEntry.hidden = !isMusicMode;
+  if (!isMusicMode) return;
+
+  const authStatus = getMusicAuthStatus();
+  const provider = musicProviderConfig[authStatus.provider] || musicProviderConfig.qq;
+  const isConnected = authStatus.status === "connected";
+  const isExpired = authStatus.status === "expired";
+
+  musicPlatformQuickEntry.href = `./content-library.html?device=${isOffline ? "offline" : "online"}&tab=platform`;
+  if (musicPlatformQuickTitle) {
+    musicPlatformQuickTitle.textContent = isConnected ? `${provider.name}已连接` : isExpired ? "音乐授权过期" : "连接音乐账号";
+  }
+  if (musicPlatformQuickSubtitle) {
+    musicPlatformQuickSubtitle.textContent = isConnected
+      ? isOffline
+        ? "设备在线后可发送"
+        : "去平台曲库"
+      : isExpired
+        ? "重新授权后可搜索"
+        : "搜索QQ音乐/酷狗";
+  }
+}
+
 function setPlayHistoryPanelOpen(isOpen) {
   if (!playHistoryPanel || !sideMenu) return;
 
@@ -807,12 +993,39 @@ function setPlayHistoryPanelOpen(isOpen) {
   }
 }
 
+function setMusicAccountPanelOpen(isOpen) {
+  if (!musicAccountPanel || !sideMenu) return;
+
+  sideMenu.classList.toggle("is-music-account-open", isOpen);
+  musicAccountPanel.classList.toggle("is-open", isOpen);
+  musicAccountPanel.setAttribute("aria-hidden", String(!isOpen));
+  if (isOpen) {
+    renderMusicAccountPanel();
+    requestAnimationFrame(() => closeMusicAccountButton?.focus());
+  } else {
+    showMusicAccountHint("");
+  }
+}
+
 function openPlayHistoryPanel() {
+  setMusicAccountPanelOpen(false);
   setPlayHistoryPanelOpen(true);
 }
 
 function closePlayHistoryPanel() {
   setPlayHistoryPanelOpen(false);
+  menuActionButtons.forEach((button) => {
+    button.classList.remove("is-selected");
+  });
+}
+
+function openMusicAccountPanel() {
+  setPlayHistoryPanelOpen(false);
+  setMusicAccountPanelOpen(true);
+}
+
+function closeMusicAccountPanel() {
+  setMusicAccountPanelOpen(false);
   menuActionButtons.forEach((button) => {
     button.classList.remove("is-selected");
   });
@@ -1623,6 +1836,7 @@ function setActiveMode(modeName) {
   });
 
   applyModeDeviceDefaults(modeName, { silent: !hasRenderedMode });
+  updateMusicPlatformQuickEntry();
 
   if (hasRenderedMode) {
     triggerModeSwitchMotion(modeName);
@@ -1637,6 +1851,9 @@ function openMenu() {
   closeSceneControlPanel();
   closeVoiceReviewPanel(false);
   setPlayHistoryPanelOpen(false);
+  setMusicAccountPanelOpen(false);
+  renderMusicAccountPanel();
+  updateMusicPlatformQuickEntry();
   app.classList.add("menu-open");
   sideMenu.setAttribute("aria-hidden", "false");
   avatarButton.setAttribute("aria-expanded", "true");
@@ -1644,6 +1861,7 @@ function openMenu() {
 
 function closeMenu() {
   setPlayHistoryPanelOpen(false);
+  setMusicAccountPanelOpen(false);
   menuActionButtons.forEach((button) => {
     button.classList.remove("is-selected");
   });
@@ -1662,7 +1880,13 @@ function selectMenuAction(actionName) {
     return;
   }
 
+  if (actionName === "music-account") {
+    openMusicAccountPanel();
+    return;
+  }
+
   setPlayHistoryPanelOpen(false);
+  setMusicAccountPanelOpen(false);
 }
 
 function getActiveMode() {
@@ -2384,6 +2608,8 @@ updateDeviceControlUi();
 playHistoryRecords = loadPlayHistoryRecords();
 renderPlayHistory();
 contentLibraryState = loadContentLibraryState();
+renderMusicAccountPanel();
+updateMusicPlatformQuickEntry();
 
 document.querySelectorAll(".mode-card").forEach((card) => {
   card.addEventListener("click", () => setActiveMode(card.dataset.mode));
@@ -2399,10 +2625,17 @@ avatarButton.addEventListener("click", openMenu);
 menuBackdrop.addEventListener("click", closeMenu);
 menuCloseButton.addEventListener("click", closeMenu);
 closePlayHistoryButton?.addEventListener("click", closePlayHistoryPanel);
+closeMusicAccountButton?.addEventListener("click", closeMusicAccountPanel);
 modalBackdrop?.addEventListener("click", closeModal);
 menuActionButtons.forEach((button) => {
   button.addEventListener("click", () => selectMenuAction(button.dataset.menuAction));
 });
+authorizeMusicButton?.addEventListener("click", () => {
+  const authStatus = getMusicAuthStatus();
+  authorizeMusicProvider(authStatus.provider && authStatus.provider !== "netease" ? authStatus.provider : "qq");
+});
+expireMusicButton?.addEventListener("click", expireMusicProvider);
+disconnectMusicButton?.addEventListener("click", disconnectMusicProvider);
 
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && app.classList.contains("menu-open")) {

@@ -95,6 +95,7 @@
         <nav class="content-library-tabs content-page-tabs" role="tablist" aria-label="内容库分类">
           <button class="content-library-tab is-active" type="button" data-library-tab="official" role="tab" aria-selected="true">官方内容</button>
           <button class="content-library-tab" type="button" data-library-tab="mine" role="tab" aria-selected="false">我的内容</button>
+          <button class="content-library-tab" type="button" data-library-tab="platform" role="tab" aria-selected="false">平台曲库</button>
           <button class="content-library-tab" type="button" data-library-tab="topics" role="tab" aria-selected="false">专题</button>
         </nav>
 
@@ -146,6 +147,61 @@
               </div>
             </div>
           </div>
+        </section>
+
+        <section class="platform-library-panel" id="platformLibraryPanel" aria-label="平台曲库" hidden>
+          <div class="platform-provider-list" id="platformProviderList" role="group" aria-label="选择音乐平台">
+            <button class="platform-provider-card is-active" type="button" data-platform-provider="qq">
+              <span class="platform-provider-logo" aria-hidden="true">QQ</span>
+              <span>
+                <strong>QQ音乐</strong>
+                <small>支持模拟授权、搜索、歌单和播放权限</small>
+              </span>
+            </button>
+            <button class="platform-provider-card" type="button" data-platform-provider="kugou">
+              <span class="platform-provider-logo" aria-hidden="true">KG</span>
+              <span>
+                <strong>酷狗音乐</strong>
+                <small>按开放平台/曲库组件预留接入</small>
+              </span>
+            </button>
+            <button class="platform-provider-card is-disabled" type="button" data-platform-provider="netease" aria-disabled="true">
+              <span class="platform-provider-logo" aria-hidden="true">NE</span>
+              <span>
+                <strong>网易云音乐</strong>
+                <small>待接入 / 商务授权中</small>
+              </span>
+            </button>
+          </div>
+
+          <div class="platform-auth-card" id="platformAuthCard">
+            <div>
+              <p id="platformAuthTitle">连接 QQ音乐账号</p>
+              <small id="platformAuthSubtitle">使用客户自己的账号授权后，可全量搜索歌曲和歌单。</small>
+            </div>
+            <button class="platform-auth-button" id="platformAuthorizeButton" type="button">模拟授权</button>
+          </div>
+
+          <label class="platform-search-field" for="platformSearchInput">
+            <span>平台搜索</span>
+            <input id="platformSearchInput" type="search" placeholder="搜索歌曲、歌手或歌单" autocomplete="off" />
+          </label>
+
+          <section class="platform-playlist-section" aria-label="我的平台歌单">
+            <div class="platform-section-head">
+              <p>我的歌单</p>
+              <small id="platformPlaylistHint">连接账号后展示平台歌单</small>
+            </div>
+            <div class="platform-playlist-list" id="platformPlaylistList" role="list"></div>
+          </section>
+
+          <section class="platform-track-section" aria-label="平台搜索结果">
+            <div class="platform-section-head">
+              <p>搜索结果</p>
+              <small>完整可播、试听可播、需会员和无版权会按平台权限标记</small>
+            </div>
+            <div class="platform-track-list" id="platformTrackList" role="list" aria-live="polite"></div>
+          </section>
         </section>
 
         <section class="library-topic-strip" id="contentTopicList" aria-label="专题列表" hidden></section>
@@ -203,6 +259,6 @@
         <div class="content-library-toast" id="contentLibraryToast" role="status" aria-hidden="true"></div>
       </main>
     </div>
-    <script src="./content-library.js?v=20260526"></script>
+    <script src="./content-library.js?v=20260601"></script>
   </body>
 </html>

@@ -2,6 +2,7 @@ const DESIGN_WIDTH = 941;
 const DESIGN_HEIGHT = 1672;
 const CONTENT_LIBRARY_STORAGE_KEY = "ai-projector-content-library-v1";
 const PLAY_HISTORY_STORAGE_KEY = "ai-projector-play-history-v1";
+const MUSIC_ACCOUNT_STORAGE_KEY = "ai-projector-music-account-v1";
 const PLAY_HISTORY_MAX_RECORDS = 20;
 const PREVIEW_DURATION_MS = 8000;
 const AI_AUDIO_DURATION_MS = 20000;
@@ -154,6 +155,130 @@ const rawOfficialContentItems = [
   },
 ];
 
+const platformProviderConfig = {
+  qq: {
+    id: "qq",
+    name: "QQ音乐",
+    shortName: "QQ",
+    statusText: "支持模拟授权、搜索、歌单和播放权限",
+    entitlement: "豪华绿钻 · 可播会员曲库",
+    available: true,
+  },
+  kugou: {
+    id: "kugou",
+    name: "酷狗音乐",
+    shortName: "KG",
+    statusText: "按开放平台/曲库组件预留接入",
+    entitlement: "VIP 账号 · 可播曲库组件",
+    available: true,
+  },
+  netease: {
+    id: "netease",
+    name: "网易云音乐",
+    shortName: "NE",
+    statusText: "待接入 / 商务授权中",
+    entitlement: "待接入 / 商务授权中",
+    available: false,
+  },
+};
+
+const platformPermissionLabels = {
+  full: "完整可播",
+  preview: "试听可播",
+  member: "需会员",
+  none: "无版权",
+};
+
+const platformPermissionCopy = {
+  full: "可发送完整歌曲到投影灯播放",
+  preview: "仅发送平台允许的试听片段",
+  member: "当前账号需开通会员后播放",
+  none: "平台暂未提供播放版权",
+};
+
+const platformCatalog = {
+  qq: [
+    {
+      id: "qq-track-001",
+      title: "小星星",
+      artist: "儿童合唱团",
+      album: "经典儿歌精选",
+      durationText: "03:12",
+      permission: "full",
+      playlistIds: ["qq-playlist-kids", "qq-playlist-bedtime"],
+    },
+    {
+      id: "qq-track-002",
+      title: "晚安月亮",
+      artist: "轻音乐盒",
+      album: "睡前轻音乐",
+      durationText: "02:48",
+      permission: "preview",
+      playlistIds: ["qq-playlist-bedtime"],
+    },
+    {
+      id: "qq-track-003",
+      title: "彩虹节拍操",
+      artist: "活力儿歌社",
+      album: "亲子律动",
+      durationText: "03:26",
+      permission: "member",
+      playlistIds: ["qq-playlist-kids"],
+    },
+    {
+      id: "qq-track-004",
+      title: "森林里的风",
+      artist: "白噪音计划",
+      album: "自然声音",
+      durationText: "04:01",
+      permission: "none",
+      playlistIds: ["qq-playlist-bedtime"],
+    },
+  ],
+  kugou: [
+    {
+      id: "kg-track-001",
+      title: "数字歌",
+      artist: "酷狗少儿",
+      album: "启蒙儿歌",
+      durationText: "02:36",
+      permission: "full",
+      playlistIds: ["kg-playlist-kids"],
+    },
+    {
+      id: "kg-track-002",
+      title: "云朵摇篮曲",
+      artist: "睡前音乐馆",
+      album: "晚安旋律",
+      durationText: "03:08",
+      permission: "preview",
+      playlistIds: ["kg-playlist-sleep"],
+    },
+    {
+      id: "kg-track-003",
+      title: "太阳公公早安曲",
+      artist: "酷狗儿歌团",
+      album: "早安宝宝",
+      durationText: "02:58",
+      permission: "member",
+      playlistIds: ["kg-playlist-kids"],
+    },
+  ],
+  netease: [],
+};
+
+const platformPlaylists = {
+  qq: [
+    { id: "qq-playlist-kids", title: "宝宝爱唱", subtitle: "经典儿歌和律动歌曲", count: 3 },
+    { id: "qq-playlist-bedtime", title: "睡前轻轻听", subtitle: "晚安、轻音乐和自然声", count: 3 },
+  ],
+  kugou: [
+    { id: "kg-playlist-kids", title: "酷狗启蒙儿歌", subtitle: "数字、节奏和早安歌曲", count: 2 },
+    { id: "kg-playlist-sleep", title: "睡前安抚", subtitle: "适合投影灯播放的温柔旋律", count: 1 },
+  ],
+  netease: [],
+};
+
 const stageShell = document.getElementById("stageShell");
 const app = document.getElementById("contentLibraryApp");
 const librarySceneBg = document.getElementById("librarySceneBg");
@@ -166,6 +291,18 @@ const contentLibraryFilterButtons = document.querySelectorAll("[data-library-fil
 const contentLibrarySubcategoryButtons = document.querySelectorAll("[data-library-subcategory]");
 const activeKeywordChip = document.getElementById("activeKeywordChip");
 const clearSearchButton = document.getElementById("clearSearchButton");
+const platformLibraryPanel = document.getElementById("platformLibraryPanel");
+const platformProviderList = document.getElementById("platformProviderList");
+const platformProviderButtons = document.querySelectorAll("[data-platform-provider]");
+const platformAuthCard = document.getElementById("platformAuthCard");
+const platformAuthTitle = document.getElementById("platformAuthTitle");
+const platformAuthSubtitle = document.getElementById("platformAuthSubtitle");
+const platformAuthorizeButton = document.getElementById("platformAuthorizeButton");
+const platformSearchInput = document.getElementById("platformSearchInput");
+const platformPlaylistHint = document.getElementById("platformPlaylistHint");
+const platformPlaylistList = document.getElementById("platformPlaylistList");
+const platformTrackList = document.getElementById("platformTrackList");
+const libraryFilterPanel = document.querySelector(".library-filter-panel");
 const contentTopicList = document.getElementById("contentTopicList");
 const contentLibraryList = document.getElementById("contentLibraryList");
 const contentLibraryEmpty = document.getElementById("contentLibraryEmpty");
@@ -224,8 +361,12 @@ let activeContentLibrarySubcategory = "all";
 let activeContentLibrarySearch = "";
 let activeTopicId = "";
 let activeDetailItemId = "";
+let activePlatformProvider = "qq";
+let activePlatformSearch = "";
+let activePlatformPlaylistId = "";
 let previewItemId = "";
 let previewObjectUrl = "";
+let musicAuthMemoryState = null;
 
 const deviceStatus = getDeviceStatusFromUrl();
 const isOffline = deviceStatus === "offline";
@@ -245,6 +386,15 @@ function getDeviceStatusFromUrl() {
     return device === "offline" ? "offline" : "online";
   } catch (error) {
     return "online";
+  }
+}
+
+function getInitialLibraryTabFromUrl() {
+  try {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    return ["official", "mine", "platform", "topics"].includes(tab) ? tab : "official";
+  } catch (error) {
+    return "official";
   }
 }
 
@@ -285,6 +435,141 @@ function buildPlayContentPayload(type, title, modeName) {
     },
   };
 }
+
+function normalizeMusicAuthState(state = {}) {
+  const provider = platformProviderConfig[state.provider] ? state.provider : "qq";
+  const providerConfig = platformProviderConfig[provider];
+  const rawStatus = ["connected", "expired"].includes(state.status) ? state.status : "disconnected";
+
+  return {
+    provider,
+    status: providerConfig.available ? rawStatus : "disconnected",
+    displayName: String(state.displayName || "小宇宙家长").trim(),
+    maskedId: String(state.maskedId || "138****8888").trim(),
+    entitlement: String(state.entitlement || providerConfig.entitlement).trim(),
+    updatedAt: state.updatedAt || new Date().toISOString(),
+  };
+}
+
+function loadMusicAuthState() {
+  let storedState = null;
+
+  try {
+    storedState = window.localStorage?.getItem(MUSIC_ACCOUNT_STORAGE_KEY) ?? null;
+  } catch (error) {
+    storedState = null;
+  }
+
+  if (storedState === null) {
+    return musicAuthMemoryState ? normalizeMusicAuthState(musicAuthMemoryState) : normalizeMusicAuthState({ provider: activePlatformProvider });
+  }
+
+  try {
+    return normalizeMusicAuthState(JSON.parse(storedState));
+  } catch (error) {
+    return normalizeMusicAuthState({ provider: activePlatformProvider });
+  }
+}
+
+function saveMusicAuthState(state) {
+  musicAuthMemoryState = normalizeMusicAuthState(state);
+  try {
+    window.localStorage?.setItem(MUSIC_ACCOUNT_STORAGE_KEY, JSON.stringify(musicAuthMemoryState));
+  } catch (error) {
+    showContentLibraryHint("当前浏览器暂时无法保存音乐账号状态");
+  }
+}
+
+function isPlatformPlayable(track) {
+  return track?.permission === "full" || track?.permission === "preview";
+}
+
+function getPlatformCatalog(providerId) {
+  return platformCatalog[providerId] || [];
+}
+
+function getPlatformTrack(providerId, trackId) {
+  return getPlatformCatalog(providerId).find((track) => track.id === trackId);
+}
+
+function filterPlatformTracks(providerId, query = activePlatformSearch, playlistId = activePlatformPlaylistId) {
+  const searchText = query.trim().toLowerCase();
+  return getPlatformCatalog(providerId).filter((track) => {
+    const playlistMatch = !playlistId || track.playlistIds.includes(playlistId);
+    const searchMatch =
+      !searchText ||
+      [track.title, track.artist, track.album, platformProviderConfig[providerId]?.name]
+        .join(" ")
+        .toLowerCase()
+        .includes(searchText);
+    return playlistMatch && searchMatch;
+  });
+}
+
+function buildPlatformDevicePayload(providerId, track) {
+  const provider = platformProviderConfig[providerId] || platformProviderConfig.qq;
+  const playKind = track.permission === "preview" ? "preview" : "full";
+  return {
+    provider: providerId,
+    providerTrackId: track.id,
+    title: track.title,
+    artist: track.artist,
+    durationText: track.durationText,
+    playKind,
+    sourceLabel: `${provider.name} · ${platformPermissionLabels[track.permission]}`,
+    devicePayload: {
+      service: "self.wby_audio.play",
+      payloadVersion: "prototype-platform-v1",
+      data: {
+        type: "platform",
+        provider: providerId,
+        providerTrackId: track.id,
+        title: track.title,
+        artist: track.artist,
+        playKind,
+        source: provider.name,
+      },
+    },
+  };
+}
+
+const platformAdapters = {
+  getAuthStatus(providerId = activePlatformProvider) {
+    const authState = loadMusicAuthState();
+    if (authState.provider === providerId) return authState;
+    return normalizeMusicAuthState({ provider: providerId });
+  },
+  authorize(providerId = activePlatformProvider) {
+    const providerConfig = platformProviderConfig[providerId] || platformProviderConfig.qq;
+    if (!providerConfig.available) return normalizeMusicAuthState({ provider: providerId });
+
+    const nextState = normalizeMusicAuthState({
+      provider: providerId,
+      status: "connected",
+      displayName: providerId === "kugou" ? "酷狗宝宝会员" : "小宇宙家长",
+      maskedId: providerId === "kugou" ? "kg****2026" : "138****8888",
+      entitlement: providerConfig.entitlement,
+      updatedAt: new Date().toISOString(),
+    });
+    saveMusicAuthState(nextState);
+    return nextState;
+  },
+  searchTracks(providerId = activePlatformProvider, query = activePlatformSearch) {
+    return filterPlatformTracks(providerId, query, "");
+  },
+  getUserPlaylists(providerId = activePlatformProvider) {
+    return platformPlaylists[providerId] || [];
+  },
+  getPlaylistTracks(providerId = activePlatformProvider, playlistId = activePlatformPlaylistId) {
+    return filterPlatformTracks(providerId, "", playlistId);
+  },
+  buildDevicePlaylist(providerId, track) {
+    return buildPlatformDevicePayload(providerId, track);
+  },
+  syncToDevice(providerId, track) {
+    return buildPlatformDevicePayload(providerId, track);
+  },
+};
 
 function getContentSubcategory(item = {}) {
   const source = `${item.title || ""} ${item.subtitle || ""} ${item.transcript || ""} ${item.audioLabel || ""}`.toLowerCase();
@@ -405,6 +690,7 @@ function normalizePlayHistoryRecord(record = {}, index = 0) {
     ai: "AI 生成",
     voice: "语音留言",
     library: "内容库",
+    platform: "平台曲库",
   };
   const type = typeLabels[record.type] ? record.type : "library";
   const modeName = modeConfig[record.mode] ? record.mode : "story";
@@ -746,6 +1032,214 @@ function renderTopics() {
   });
 }
 
+function getPlatformVisibleTracks() {
+  if (activePlatformPlaylistId) {
+    const playlistTracks = platformAdapters.getPlaylistTracks(activePlatformProvider, activePlatformPlaylistId);
+    if (!activePlatformSearch) return playlistTracks;
+  }
+  return filterPlatformTracks(activePlatformProvider, activePlatformSearch, activePlatformPlaylistId);
+}
+
+function renderPlatformProviders(authState) {
+  const storedAuthState = loadMusicAuthState();
+  platformProviderButtons.forEach((button) => {
+    const providerId = button.dataset.platformProvider || "qq";
+    const provider = platformProviderConfig[providerId] || platformProviderConfig.qq;
+    const isActive = providerId === activePlatformProvider;
+    const isConnected = storedAuthState.provider === providerId && storedAuthState.status === "connected";
+
+    button.classList.toggle("is-active", isActive);
+    button.classList.toggle("is-connected", isConnected);
+    button.classList.toggle("is-disabled", !provider.available);
+    button.setAttribute("aria-pressed", String(isActive));
+    button.setAttribute("aria-disabled", String(!provider.available));
+
+    const copy = button.querySelector("small");
+    if (copy) copy.textContent = isConnected ? `${authState.displayName} · ${authState.entitlement}` : provider.statusText;
+  });
+}
+
+function renderPlatformAuth(authState) {
+  const provider = platformProviderConfig[activePlatformProvider] || platformProviderConfig.qq;
+  const isSelectedAuth = authState.provider === activePlatformProvider ? authState : normalizeMusicAuthState({ provider: activePlatformProvider });
+  const isConnected = isSelectedAuth.status === "connected";
+  const isExpired = isSelectedAuth.status === "expired";
+
+  if (platformAuthCard) {
+    platformAuthCard.classList.toggle("is-connected", isConnected);
+    platformAuthCard.classList.toggle("is-disabled", !provider.available);
+  }
+  if (platformAuthTitle) {
+    platformAuthTitle.textContent = provider.available
+      ? isConnected
+        ? `${provider.name}已连接`
+        : isExpired
+          ? `${provider.name}授权过期`
+          : `连接${provider.name}账号`
+      : `${provider.name}待接入`;
+  }
+  if (platformAuthSubtitle) {
+    platformAuthSubtitle.textContent = provider.available
+      ? isConnected
+        ? `${isSelectedAuth.maskedId} · ${isSelectedAuth.entitlement}`
+        : isExpired
+          ? "授权过期后不能搜索和发送平台内容，请重新授权。"
+          : "使用客户自己的账号授权后，可全量搜索歌曲和歌单。"
+      : "网易云音乐先作为商务授权预留，不在首版模拟为可用平台。";
+  }
+  if (platformAuthorizeButton) {
+    platformAuthorizeButton.disabled = !provider.available;
+    platformAuthorizeButton.setAttribute("aria-disabled", String(!provider.available));
+    platformAuthorizeButton.textContent = isConnected ? "已授权" : isExpired ? "重新授权" : "模拟授权";
+  }
+  if (platformSearchInput) {
+    platformSearchInput.disabled = !provider.available || !isConnected;
+    platformSearchInput.placeholder = isConnected ? "搜索歌曲、歌手或歌单" : `连接${provider.name}后搜索`;
+    if (platformSearchInput.value !== activePlatformSearch) {
+      platformSearchInput.value = activePlatformSearch;
+    }
+  }
+}
+
+function renderPlatformPlaylists(authState) {
+  if (!platformPlaylistList) return;
+
+  const isConnected = authState.provider === activePlatformProvider && authState.status === "connected";
+  const playlists = isConnected ? platformAdapters.getUserPlaylists(activePlatformProvider) : [];
+  platformPlaylistList.replaceChildren();
+  if (platformPlaylistHint) {
+    platformPlaylistHint.textContent = isConnected ? "点击歌单可筛选平台歌曲" : "连接账号后展示平台歌单";
+  }
+
+  if (!playlists.length) {
+    const empty = document.createElement("p");
+    empty.className = "platform-empty-copy";
+    empty.textContent = platformProviderConfig[activePlatformProvider]?.available ? "暂无可展示歌单" : "该平台待接入";
+    platformPlaylistList.append(empty);
+    return;
+  }
+
+  playlists.forEach((playlist) => {
+    const button = document.createElement("button");
+    button.className = "platform-playlist-card";
+    button.type = "button";
+    button.dataset.platformPlaylistId = playlist.id;
+    button.classList.toggle("is-active", playlist.id === activePlatformPlaylistId);
+
+    const title = document.createElement("strong");
+    title.textContent = playlist.title;
+    const subtitle = document.createElement("span");
+    subtitle.textContent = playlist.subtitle;
+    const count = document.createElement("small");
+    count.textContent = `${playlist.count} 首`;
+
+    button.append(title, subtitle, count);
+    button.addEventListener("click", () => {
+      activePlatformPlaylistId = activePlatformPlaylistId === playlist.id ? "" : playlist.id;
+      renderPlatformLibrary();
+    });
+    platformPlaylistList.append(button);
+  });
+}
+
+function renderPlatformTrackCard(track, authState) {
+  const provider = platformProviderConfig[activePlatformProvider] || platformProviderConfig.qq;
+  const playKind = track.permission === "preview" ? "preview" : "full";
+  const canSend = authState.provider === activePlatformProvider && authState.status === "connected" && isPlatformPlayable(track) && !isOffline;
+  const item = document.createElement("article");
+  item.className = "platform-track-card";
+  item.setAttribute("role", "listitem");
+  item.dataset.platformTrackId = track.id;
+  item.dataset.playKind = playKind;
+
+  const logo = document.createElement("span");
+  logo.className = "platform-track-logo";
+  logo.textContent = provider.shortName;
+
+  const copy = document.createElement("div");
+  copy.className = "platform-track-copy";
+  const title = document.createElement("p");
+  title.textContent = track.title;
+  const subtitle = document.createElement("small");
+  subtitle.textContent = `${track.artist} · ${track.album}`;
+  copy.append(title, subtitle);
+
+  const meta = document.createElement("div");
+  meta.className = "platform-track-meta";
+  meta.append(createMetaPill(provider.name), createMetaPill(track.durationText), createMetaPill(playKind === "preview" ? "试听片段" : "完整歌曲"));
+
+  const permission = document.createElement("span");
+  permission.className = `platform-permission platform-permission--${track.permission}`;
+  permission.textContent = platformPermissionLabels[track.permission] || "无版权";
+  permission.title = platformPermissionCopy[track.permission] || "";
+
+  const actions = document.createElement("div");
+  actions.className = "platform-track-actions";
+
+  const previewButton = document.createElement("button");
+  previewButton.className = "content-preview-button";
+  previewButton.type = "button";
+  setLibraryActionButton(previewButton, "preview", previewItemId === track.id && !contentPreviewPlayback.paused ? "暂停" : "试听");
+  previewButton.addEventListener("click", () => togglePlatformPreview(track.id));
+
+  const sendButton = document.createElement("button");
+  sendButton.className = "content-send-button";
+  sendButton.type = "button";
+  setLibraryActionButton(sendButton, "send", isOffline ? "在线后发" : playKind === "preview" ? "发送试听" : "发送播放");
+  sendButton.disabled = !canSend;
+  sendButton.setAttribute("aria-disabled", String(!canSend));
+  sendButton.addEventListener("click", () => sendPlatformTrack(track.id));
+
+  actions.append(previewButton, sendButton);
+  item.append(logo, copy, meta, permission, actions);
+  return item;
+}
+
+function renderPlatformTracks(authState) {
+  if (!platformTrackList) return;
+
+  const isConnected = authState.provider === activePlatformProvider && authState.status === "connected";
+  const provider = platformProviderConfig[activePlatformProvider] || platformProviderConfig.qq;
+  platformTrackList.replaceChildren();
+
+  if (!provider.available) {
+    const empty = document.createElement("p");
+    empty.className = "platform-empty-copy";
+    empty.textContent = "该平台待接入 / 商务授权中";
+    platformTrackList.append(empty);
+    return;
+  }
+
+  if (!isConnected) {
+    const empty = document.createElement("p");
+    empty.className = "platform-empty-copy";
+    empty.textContent = authState.provider === activePlatformProvider && authState.status === "expired" ? "授权过期，请重新授权后搜索" : "连接平台账号后可全量搜索歌曲和歌单";
+    platformTrackList.append(empty);
+    return;
+  }
+
+  const tracks = getPlatformVisibleTracks();
+  if (!tracks.length) {
+    const empty = document.createElement("p");
+    empty.className = "platform-empty-copy";
+    empty.textContent = "没有找到匹配歌曲，换个关键词试试";
+    platformTrackList.append(empty);
+    return;
+  }
+
+  tracks.forEach((track) => platformTrackList.append(renderPlatformTrackCard(track, authState)));
+}
+
+function renderPlatformLibrary() {
+  if (!platformLibraryPanel) return;
+
+  const authState = platformAdapters.getAuthStatus(activePlatformProvider);
+  renderPlatformProviders(authState);
+  renderPlatformAuth(authState);
+  renderPlatformPlaylists(authState);
+  renderPlatformTracks(authState);
+}
+
 function renderContentCard(item) {
   const favoriteIdSet = new Set(contentLibraryState.favoriteOfficialIds);
   const isFavorite = favoriteIdSet.has(item.id);
@@ -841,11 +1335,26 @@ function updateSelectedContentCards() {
 function renderContentLibrary() {
   if (!contentLibraryList || !contentLibraryEmpty) return;
 
+  const isPlatformTab = activeContentLibraryTab === "platform";
+
   contentLibraryTabButtons.forEach((button) => {
     const isActive = button.dataset.libraryTab === activeContentLibraryTab;
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-selected", String(isActive));
   });
+
+  if (platformLibraryPanel) platformLibraryPanel.hidden = !isPlatformTab;
+  if (libraryFilterPanel) libraryFilterPanel.hidden = isPlatformTab;
+  contentLibraryList.hidden = isPlatformTab;
+  contentLibraryEmpty.hidden = true;
+
+  if (isPlatformTab) {
+    closeContentDetail();
+    renderRecommendation();
+    if (contentTopicList) contentTopicList.hidden = true;
+    renderPlatformLibrary();
+    return;
+  }
 
   contentLibraryFilterButtons.forEach((button) => {
     button.classList.toggle("is-active", button.dataset.libraryFilter === activeContentLibraryFilter);
@@ -1006,7 +1515,8 @@ function createPrototypeAudioBlob(durationMs) {
 function updatePreviewButtons() {
   document.querySelectorAll(".content-preview-button").forEach((button) => {
     const card = button.closest("[data-content-id]");
-    const itemId = card?.dataset.contentId || activeDetailItemId;
+    const platformCard = button.closest("[data-platform-track-id]");
+    const itemId = card?.dataset.contentId || platformCard?.dataset.platformTrackId || activeDetailItemId;
     setLibraryActionButton(button, "preview", previewItemId === itemId && !contentPreviewPlayback.paused ? "暂停" : "试听");
   });
 
@@ -1045,6 +1555,36 @@ async function toggleContentPreview(itemId) {
   }
 }
 
+async function togglePlatformPreview(trackId) {
+  const track = getPlatformTrack(activePlatformProvider, trackId);
+  if (!track || !contentPreviewPlayback) return;
+
+  try {
+    if (previewItemId === track.id && !contentPreviewPlayback.paused) {
+      contentPreviewPlayback.pause();
+      updatePreviewButtons();
+      return;
+    }
+
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = "";
+    }
+
+    previewItemId = track.id;
+    const previewBlob = createPrototypeAudioBlob(track.permission === "full" ? PREVIEW_DURATION_MS : 5000);
+    previewObjectUrl = URL.createObjectURL(previewBlob);
+    contentPreviewPlayback.src = previewObjectUrl;
+    contentPreviewPlayback.load();
+    await contentPreviewPlayback.play();
+    updatePreviewButtons();
+  } catch (error) {
+    previewItemId = "";
+    updatePreviewButtons();
+    showContentLibraryToast("试听暂时无法播放");
+  }
+}
+
 function sendContentLibraryItem(itemId) {
   const item = findContentLibraryItem(itemId);
   if (!item) return;
@@ -1071,11 +1611,51 @@ function sendContentLibraryItem(itemId) {
   renderRecommendation();
 }
 
+function sendPlatformTrack(trackId) {
+  const track = getPlatformTrack(activePlatformProvider, trackId);
+  if (!track) return;
+
+  if (isOffline) {
+    showContentLibraryHint("设备在线后可发送播放");
+    showContentLibraryToast("设备在线后可发送播放");
+    return;
+  }
+
+  const authState = platformAdapters.getAuthStatus(activePlatformProvider);
+  if (authState.provider !== activePlatformProvider || authState.status !== "connected") {
+    showContentLibraryToast("请先连接音乐账号");
+    return;
+  }
+
+  if (!isPlatformPlayable(track)) {
+    showContentLibraryToast(track.permission === "member" ? "当前账号需会员后播放" : "当前内容无播放版权");
+    return;
+  }
+
+  const provider = platformProviderConfig[activePlatformProvider] || platformProviderConfig.qq;
+  const payload = platformAdapters.syncToDevice(activePlatformProvider, track);
+  addPlayHistoryRecord("platform", {
+    title: track.title,
+    subtitle: `${track.artist} · ${payload.playKind === "preview" ? "试听片段" : "完整歌曲"}`,
+    mode: "music",
+    durationText: payload.playKind === "preview" ? "试听片段" : track.durationText,
+    source: payload.sourceLabel,
+    transcript: `${provider.name}曲库内容，由家长账号${authState.displayName}发送。`,
+    audioLabel: `${track.title} - ${track.artist}`,
+    devicePayload: payload,
+  });
+
+  showContentLibraryToast(payload.playKind === "preview" ? "试听片段已发送到投影灯" : "歌曲已发送到投影灯");
+  showContentLibraryHint(`已写入播放记录 · ${provider.name}`);
+  renderPlatformLibrary();
+}
+
 function initContentLibraryPage() {
   resizeContentLibraryStage();
   updateDeviceUi();
   contentLibraryState = loadContentLibraryState();
   playHistoryRecords = loadPlayHistoryRecords();
+  activeContentLibraryTab = getInitialLibraryTabFromUrl();
 
   if (librarySceneBg) {
     librarySceneBg.style.backgroundImage = `url("${modeConfig.story.background}")`;
@@ -1116,11 +1696,42 @@ function initContentLibraryPage() {
 
   contentLibraryTabButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      activeContentLibraryTab = ["official", "mine", "topics"].includes(button.dataset.libraryTab) ? button.dataset.libraryTab : "official";
+      activeContentLibraryTab = ["official", "mine", "platform", "topics"].includes(button.dataset.libraryTab) ? button.dataset.libraryTab : "official";
       activeTopicId = "";
       closeContentDetail();
       renderContentLibrary();
     });
+  });
+
+  platformProviderButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const providerId = button.dataset.platformProvider || "qq";
+      const provider = platformProviderConfig[providerId] || platformProviderConfig.qq;
+      activePlatformProvider = providerId;
+      activePlatformPlaylistId = "";
+      activePlatformSearch = "";
+      if (!provider.available) {
+        showContentLibraryToast("网易云音乐待接入 / 商务授权中");
+      }
+      renderPlatformLibrary();
+    });
+  });
+
+  platformAuthorizeButton?.addEventListener("click", () => {
+    const provider = platformProviderConfig[activePlatformProvider] || platformProviderConfig.qq;
+    if (!provider.available) {
+      showContentLibraryToast("该平台待接入 / 商务授权中");
+      return;
+    }
+    platformAdapters.authorize(activePlatformProvider);
+    activePlatformSearch = "";
+    showContentLibraryToast(`已连接${provider.name}`);
+    renderContentLibrary();
+  });
+
+  platformSearchInput?.addEventListener("input", (event) => {
+    activePlatformSearch = event.currentTarget.value.trim();
+    renderPlatformLibrary();
   });
 
   contentLibraryFilterButtons.forEach((button) => {
@@ -1178,7 +1789,9 @@ function initContentLibraryPage() {
   });
 
   renderContentLibrary();
-  openContentDetail("official-story-0");
+  if (activeContentLibraryTab !== "platform") {
+    openContentDetail("official-story-0");
+  }
 }
 
 initContentLibraryPage();
