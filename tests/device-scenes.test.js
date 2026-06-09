@@ -215,6 +215,15 @@ assert(stylesCss.includes(".history-record"), "styles.css should style individua
 assert(stylesCss.includes(".play-actions"), "styles.css should style the play-panel action group");
 assert(stylesCss.includes(".content-library-button--side"), "styles.css should style the left-side content library entry");
 assert(stylesCss.includes(".content-library-page"), "styles.css should style the standalone content library page");
+assert(stylesCss.includes("--focus-ring"), "styles.css should define a shared focus ring token");
+assert(stylesCss.includes("--disabled-surface"), "styles.css should define a shared disabled surface token");
+assert(stylesCss.includes("@supports (height: 100dvh)"), "styles.css should use dynamic viewport height when available");
+assert(stylesCss.includes(".mode-card:focus-visible"), "mode cards should expose a visible keyboard focus state");
+assert(stylesCss.includes(".random-button:not(:disabled):focus-visible"), "random playback action should expose a visible keyboard focus state");
+assert(stylesCss.includes(".generate-button:not(:disabled):focus-visible"), "AI generation action should expose a visible keyboard focus state");
+assert(stylesCss.includes(".modal-button:not(:disabled):focus-visible"), "modal actions should expose a visible keyboard focus state");
+assert(stylesCss.includes(".content-library-page .content-library-item:focus-within"), "content library cards should highlight keyboard focus within the item");
+assert(stylesCss.includes(".library-detail-panel.is-open .content-send-button:not(:disabled):focus-visible"), "detail sheet primary action should keep a visible focus state");
 assert(stylesCss.includes(".library-bookshelf-page"), "styles.css should style the standalone content library page surface");
 assert(stylesCss.includes(".content-library-page::before"), "content-library page should add a dedicated starry overlay");
 assert(stylesCss.includes(".library-recommendation-grid"), "styles.css should style the two-by-two recommendation grid");
