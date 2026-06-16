@@ -1,0 +1,2621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>投影灯管理后台交互原型</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%235778ff'/%3E%3Ctext x='32' y='42' text-anchor='middle' font-size='32' fill='white' font-family='Arial'%3E灯%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --primary: #5778ff;
+      --primary-weak: #deeafe;
+      --success: #5bc98c;
+      --danger: #f56c6c;
+      --warning: #e6a23c;
+      --ink: #30364a;
+      --muted: #7d88a8;
+      --line: #e4e8f4;
+      --panel: #ffffff;
+      --panel-soft: #f8fbff;
+      --bg-a: #e6eeff;
+      --bg-b: #eff0ff;
+      --shadow: 0 16px 42px rgba(63, 84, 140, 0.10);
+      --radius: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 1024px;
+      min-height: 100vh;
+      color: var(--ink);
+      background: linear-gradient(145deg, var(--bg-a), var(--bg-b));
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      height: 63px;
+      min-width: 1024px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      background: rgba(246, 252, 254, 0.68);
+      border: 1px solid #fff;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 170px;
+    }
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 800;
+      background: linear-gradient(140deg, #5778ff, #42c9a0);
+      box-shadow: 0 8px 20px rgba(87, 120, 255, 0.24);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-text strong {
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    .brand-text span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .nav {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .nav-item,
+    .dropdown-trigger {
+      height: 30px;
+      border-radius: 15px;
+      padding: 0 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: #3d4566;
+      background: var(--primary-weak);
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .nav-item.active,
+    .dropdown-trigger.active {
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .nav-icon {
+      width: 14px;
+      height: 14px;
+      display: inline-block;
+      border-radius: 4px;
+      background: currentColor;
+      opacity: 0.82;
+    }
+
+    .dropdown {
+      position: relative;
+    }
+
+    .dropdown-menu {
+      position: absolute;
+      top: 39px;
+      right: 0;
+      min-width: 156px;
+      padding: 8px;
+      display: none;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 28px rgba(58, 72, 108, 0.14);
+    }
+
+    .dropdown:hover .dropdown-menu,
+    .dropdown.open .dropdown-menu {
+      display: block;
+    }
+
+    .dropdown-menu button {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      color: #606a84;
+      background: transparent;
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    .dropdown-menu button:hover,
+    .dropdown-menu button.active {
+      color: var(--primary);
+      background: #eef3ff;
+    }
+
+    .header-right {
+      min-width: 170px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      color: #4f5872;
+      font-size: 13px;
+    }
+
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #b8c8ff, #fff);
+      border: 1px solid #fff;
+    }
+
+    main {
+      padding: 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-view {
+      flex: 1;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .page-view.active {
+      display: flex;
+    }
+
+    .operation-bar {
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: #30364a;
+    }
+
+    .global-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card {
+      flex: 1;
+      min-height: 0;
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .tabs {
+      height: 54px;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      padding: 0 22px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff, #fbfdff);
+    }
+
+    .tab-btn {
+      height: 42px;
+      padding: 0 18px;
+      color: #606a84;
+      background: transparent;
+      border-bottom: 2px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .tab-panel {
+      display: none;
+      padding: 18px 20px 20px;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 13px;
+      margin-bottom: 14px;
+      border-radius: var(--radius);
+      background: var(--panel-soft);
+      border: 1px solid #edf1fb;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      height: 34px;
+      min-width: 150px;
+      border: 1px solid #dce3f3;
+      border-radius: 5px;
+      padding: 0 10px;
+      color: #3d4566;
+      background: #fff;
+      outline: none;
+    }
+
+    .textarea {
+      height: 76px;
+      padding: 9px 10px;
+      resize: vertical;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(87, 120, 255, 0.12);
+    }
+
+    .btn {
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 14px;
+      border-radius: 5px;
+      color: #4b5878;
+      background: #fff;
+      border: 1px solid #dce3f3;
+      font-size: 13px;
+      font-weight: 600;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(87, 120, 255, 0.12);
+    }
+
+    .btn.primary {
+      color: #fff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .btn.success {
+      color: #fff;
+      background: var(--success);
+      border-color: var(--success);
+    }
+
+    .btn.danger {
+      color: #fff;
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .btn.ghost {
+      background: #eef3ff;
+      border-color: #dbe5ff;
+      color: var(--primary);
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      min-width: 1080px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th {
+      height: 46px;
+      padding: 0 12px;
+      color: #606a84;
+      background: #f8fbff;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    td {
+      height: 66px;
+      padding: 8px 12px;
+      border-bottom: 1px solid #edf1fb;
+      color: #3d4566;
+      font-size: 13px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: #fbfdff;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .cover {
+      width: 48px;
+      height: 48px;
+      margin: 0 auto;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: rgba(255, 255, 255, 0.92);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+      overflow: hidden;
+    }
+
+    .cover.sleep { background: linear-gradient(135deg, #223b77, #7aa7ff); }
+    .cover.story { background: linear-gradient(135deg, #8f5d37, #f2c185); }
+    .cover.music { background: linear-gradient(135deg, #3f8d70, #90e1b8); }
+    .cover.parent { background: linear-gradient(135deg, #6e63c8, #e6a2ff); }
+    .cover.relax { background: linear-gradient(135deg, #297a8b, #b7ebea); }
+
+    .title-cell {
+      text-align: left;
+    }
+
+    .title-main {
+      max-width: 190px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      color: #30364a;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .title-sub {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag {
+      min-width: 52px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .tag.official { color: #2867d4; background: #e8f0ff; }
+    .tag.ai { color: #8a5b00; background: #fff2d9; }
+    .tag.user { color: #267a5a; background: #e6f8ef; }
+    .tag.online { color: #1f8a58; background: #e7f8ef; }
+    .tag.offline { color: #7d88a8; background: #eef1f7; }
+    .tag.recommend { color: #fff; background: var(--primary); }
+    .tag.empty { color: #8f96a8; background: #f0f2f8; }
+
+    .switch {
+      width: 42px;
+      height: 22px;
+      border-radius: 999px;
+      background: #d9dfec;
+      position: relative;
+      display: inline-block;
+      vertical-align: middle;
+      cursor: pointer;
+    }
+
+    .switch::after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(43, 54, 84, 0.18);
+      transition: left 0.18s ease;
+    }
+
+    .switch.on {
+      background: var(--primary);
+    }
+
+    .switch.on::after {
+      left: 22px;
+    }
+
+    .text-btn {
+      color: var(--primary);
+      background: transparent;
+      padding: 4px 5px;
+      border-radius: 4px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .text-btn:hover {
+      background: #eef3ff;
+    }
+
+    .text-btn.danger {
+      color: var(--danger);
+    }
+
+    .table-footer {
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 14px;
+    }
+
+    .batch-actions,
+    .pagination {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      min-width: 32px;
+      height: 30px;
+      border-radius: 5px;
+      color: #5f6a84;
+      background: #fff;
+      border: 1px solid #dce3f3;
+      font-size: 12px;
+    }
+
+    .page-btn.active {
+      color: #fff;
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .side-panel,
+    .right-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      min-height: 54px;
+      padding: 10px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f8fbff;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: #30364a;
+    }
+
+    .topic-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .topic-item {
+      padding: 11px 12px;
+      border: 1px solid #edf1fb;
+      border-radius: 7px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .topic-item.active {
+      border-color: #bdcaff;
+      background: #eef3ff;
+    }
+
+    .topic-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .topic-name {
+      font-weight: 800;
+      color: #30364a;
+    }
+
+    .topic-meta {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .recommend-summary,
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .summary-card,
+    .stat-card {
+      min-height: 86px;
+      padding: 16px;
+      border: 1px solid #edf1fb;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #fff, #f8fbff);
+    }
+
+    .summary-label,
+    .stat-label {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .summary-value,
+    .stat-value {
+      margin-top: 8px;
+      font-size: 24px;
+      font-weight: 800;
+      color: #30364a;
+    }
+
+    .stat-foot {
+      margin-top: 5px;
+      color: #8b95ad;
+      font-size: 12px;
+    }
+
+    .empty {
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      background: #fbfdff;
+      border: 1px dashed #dce3f3;
+      border-radius: var(--radius);
+    }
+
+    .empty-page-card {
+      flex: 1;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .empty-illustration {
+      width: 76px;
+      height: 54px;
+      margin: 0 auto 12px;
+      border-radius: 10px 10px 18px 18px;
+      background: linear-gradient(135deg, #e8f0ff, #f5fbff);
+      border: 1px solid #dce6ff;
+      position: relative;
+    }
+
+    .empty-illustration::before,
+    .empty-illustration::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+      background: #c8d6ff;
+    }
+
+    .empty-illustration::before {
+      width: 38px;
+      height: 5px;
+      left: 18px;
+      top: 17px;
+    }
+
+    .empty-illustration::after {
+      width: 25px;
+      height: 5px;
+      left: 25px;
+      top: 29px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      background: rgba(29, 38, 66, 0.38);
+      z-index: 100;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: min(760px, 96vw);
+      max-height: calc(100vh - 64px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 9px;
+      background: #fff;
+      box-shadow: 0 24px 70px rgba(23, 31, 56, 0.28);
+      overflow: hidden;
+    }
+
+    .modal.wide {
+      width: min(900px, 96vw);
+    }
+
+    .modal.small {
+      width: min(460px, 92vw);
+    }
+
+    .modal-head {
+      min-height: 58px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdff;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 5px;
+      color: #8390aa;
+      background: transparent;
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .close-btn:hover {
+      background: #edf2ff;
+      color: var(--primary);
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow: auto;
+    }
+
+    .modal-foot {
+      min-height: 58px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      border-top: 1px solid var(--line);
+      background: #fbfdff;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .form-item {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .form-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-item label {
+      color: #4e5872;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .form-item .input,
+    .form-item .select,
+    .form-item .textarea {
+      width: 100%;
+      min-width: 0;
+    }
+
+    .error-text {
+      display: none;
+      color: var(--danger);
+      font-size: 12px;
+    }
+
+    .form-item.error .input,
+    .form-item.error .select,
+    .form-item.error .textarea {
+      border-color: var(--danger);
+    }
+
+    .form-item.error .error-text {
+      display: block;
+    }
+
+    .preview-layout {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr);
+      gap: 20px;
+    }
+
+    .preview-cover {
+      width: 180px;
+      height: 180px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .preview-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 14px;
+    }
+
+    .audio-bar {
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid #dce3f3;
+      background: #f8fbff;
+    }
+
+    .play-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .progress {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #dfe6f7;
+      overflow: hidden;
+    }
+
+    .progress span {
+      display: block;
+      width: 38%;
+      height: 100%;
+      background: var(--primary);
+    }
+
+    .text-block {
+      margin-top: 14px;
+      padding: 13px;
+      border-radius: 7px;
+      color: #53607b;
+      background: #fbfdff;
+      border: 1px solid #edf1fb;
+      line-height: 1.7;
+      font-size: 13px;
+    }
+
+    .picker-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .toast-root {
+      position: fixed;
+      right: 22px;
+      top: 78px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toast {
+      min-width: 220px;
+      max-width: 360px;
+      padding: 11px 13px;
+      border-radius: 6px;
+      color: #3d4566;
+      background: #fff;
+      border-left: 4px solid var(--primary);
+      box-shadow: 0 12px 28px rgba(35, 48, 80, 0.18);
+      font-size: 13px;
+      animation: slideIn 0.18s ease-out;
+    }
+
+    .toast.success { border-left-color: var(--success); }
+    .toast.danger { border-left-color: var(--danger); }
+    .toast.warning { border-left-color: var(--warning); }
+
+    @keyframes slideIn {
+      from { transform: translateX(20px); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    .footer {
+      height: 35px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8b95ad;
+      font-size: 12px;
+    }
+
+    .loading-mask {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--primary);
+      font-weight: 700;
+      z-index: 3;
+    }
+
+    .loading-mask.show {
+      display: grid;
+    }
+
+    .relative {
+      position: relative;
+    }
+
+    @media (max-width: 1180px) {
+      .nav {
+        gap: 10px;
+      }
+
+      .nav-item,
+      .dropdown-trigger {
+        padding: 0 12px;
+        font-size: 12px;
+      }
+
+      .split-layout {
+        grid-template-columns: 300px minmax(0, 1fr);
+      }
+
+      .recommend-summary,
+      .stats-grid {
+        grid-template-columns: repeat(2, minmax(160px, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-mark">智</div>
+        <div class="brand-text">
+          <strong>小智 AI</strong>
+          <span>Management Console</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item"><span class="nav-icon"></span>智能体管理</button>
+        <button class="nav-item"><span class="nav-icon"></span>音色克隆</button>
+        <button class="nav-item"><span class="nav-icon"></span>模型配置</button>
+        <button class="nav-item"><span class="nav-icon"></span>知识库</button>
+        <div class="dropdown">
+          <button class="dropdown-trigger"><span class="nav-icon"></span>参数字典 <span>⌄</span></button>
+          <div class="dropdown-menu" aria-label="参数字典菜单">
+            <button>参数管理</button>
+            <button>用户管理</button>
+            <button>OTA管理</button>
+            <button>字典管理</button>
+            <button>字段管理</button>
+            <button>默认角色模板</button>
+            <button>服务端管理</button>
+            <button>系统功能配置</button>
+          </div>
+        </div>
+        <div class="dropdown">
+          <button class="dropdown-trigger active" id="sceneManagementTrigger"><span class="nav-icon"></span>场景管理 <span>⌄</span></button>
+          <div class="dropdown-menu" aria-label="场景管理菜单" id="sceneManagementMenu">
+            <button class="active" data-scene-page="projector">投影灯管理</button>
+            <button data-scene-page="elderly">养老管理</button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="header-right">
+        <div class="avatar"></div>
+        <span>admin</span>
+        <span>⌄</span>
+      </div>
+    </header>
+
+    <main>
+      <div class="page-view active" id="projectorPage">
+        <section class="operation-bar">
+          <h1 class="page-title">投影灯管理</h1>
+          <div class="global-actions">
+            <input id="globalSearch" class="input" style="width: 250px;" placeholder="标题、分类或关键词搜索" />
+            <button class="btn primary" id="globalSearchBtn">搜索</button>
+            <button class="btn success" id="quickAddBtn">新增内容</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="content">内容库</button>
+            <button class="tab-btn" data-tab="category">分类管理</button>
+            <button class="tab-btn" data-tab="recommend">每日推荐</button>
+            <button class="tab-btn" data-tab="stats">播放数据</button>
+          </div>
+
+          <div id="contentPanel" class="tab-panel active relative">
+          <div class="loading-mask" id="contentLoading">正在加载内容...</div>
+          <div class="filter-row">
+            <input id="contentKeyword" class="input" placeholder="请输入标题 / 关键词" />
+            <select id="contentCategory" class="select"></select>
+            <select id="contentSubCategory" class="select"></select>
+            <select id="contentSource" class="select">
+              <option value="">全部来源</option>
+              <option value="official">官方</option>
+              <option value="ai">AI生成</option>
+              <option value="user">用户上传</option>
+            </select>
+            <select id="contentStatus" class="select">
+              <option value="">全部状态</option>
+              <option value="online">上架</option>
+              <option value="offline">下架</option>
+            </select>
+            <select id="contentRecommend" class="select">
+              <option value="">全部推荐</option>
+              <option value="yes">已推荐</option>
+              <option value="no">未推荐</option>
+            </select>
+            <button class="btn primary" id="contentSearchBtn">搜索</button>
+            <button class="btn" id="contentResetBtn">重置</button>
+            <button class="btn success" id="contentAddBtn">新增内容</button>
+          </div>
+
+          <div id="contentTableMount"></div>
+        </div>
+
+        <div id="categoryPanel" class="tab-panel">
+          <div class="split-layout">
+            <aside class="side-panel">
+              <div class="panel-head">
+                <span class="panel-title">一级专题</span>
+                <div>
+                  <button class="btn success" id="addTopicBtn">新增专题</button>
+                  <button class="btn danger" id="deleteTopicBtn">删除专题</button>
+                </div>
+              </div>
+              <div class="topic-list" id="topicList"></div>
+            </aside>
+
+            <section class="right-panel">
+              <div class="panel-head">
+                <span class="panel-title" id="subCategoryTitle">二级分类</span>
+                <div>
+                  <button class="btn success" id="addSubCategoryBtn">新增分类</button>
+                  <button class="btn danger" id="deleteSubCategoryBtn">批量删除</button>
+                </div>
+              </div>
+              <div style="padding: 14px;" id="subCategoryTableMount"></div>
+            </section>
+          </div>
+        </div>
+
+        <div id="recommendPanel" class="tab-panel">
+          <div class="recommend-summary">
+            <div class="summary-card">
+              <div class="summary-label">当前推荐数量</div>
+              <div class="summary-value" id="recommendCount">0</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-label">推荐上限</div>
+              <div class="summary-value">2</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-label">最近更新时间</div>
+              <div class="summary-value" style="font-size: 18px;" id="recommendUpdatedAt">-</div>
+            </div>
+            <div class="summary-card">
+              <div class="summary-label">推荐位状态</div>
+              <div class="summary-value" style="font-size: 18px;">运营中</div>
+            </div>
+          </div>
+
+          <div class="filter-row" style="justify-content: space-between;">
+            <div style="color: var(--muted); font-size: 13px;">维护 App 端推荐内容和展示顺序</div>
+            <div>
+              <button class="btn success" id="openRecommendPickerBtn">添加推荐内容</button>
+              <button class="btn primary" id="saveRecommendBtn">保存排序</button>
+            </div>
+          </div>
+          <div id="recommendTableMount"></div>
+        </div>
+
+        <div id="statsPanel" class="tab-panel">
+          <div class="stats-grid" id="statsCards"></div>
+          <div class="filter-row">
+            <input id="statsKeyword" class="input" placeholder="搜索标题" />
+            <select id="statsCategory" class="select"></select>
+            <select id="statsSubCategory" class="select"></select>
+            <select id="statsSource" class="select">
+              <option value="">全部来源</option>
+              <option value="official">官方</option>
+              <option value="ai">AI生成</option>
+              <option value="user">用户上传</option>
+            </select>
+            <input id="statsDate" class="input" value="2026-06-01 至 2026-06-16" />
+            <button class="btn primary" id="statsSearchBtn">搜索</button>
+            <button class="btn" id="statsResetBtn">重置</button>
+          </div>
+          <div id="statsTableMount"></div>
+        </div>
+      </section>
+      </div>
+
+      <div class="page-view" id="elderlyPage">
+        <section class="operation-bar">
+          <h1 class="page-title">养老管理</h1>
+          <div class="global-actions">
+            <span class="tag empty">暂未配置</span>
+          </div>
+        </section>
+
+        <section class="card empty-page-card">
+          <div class="empty" style="width: 100%;">
+            <div>
+              <div class="empty-illustration"></div>
+              <div>养老管理暂未配置内容</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">HTML 交互原型 · 仅用于前端设计评审</footer>
+  </div>
+
+  <div class="modal-backdrop" id="contentModalBackdrop">
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title" id="contentModalTitle">新增投影灯内容</div>
+        <button class="close-btn" data-close="contentModalBackdrop">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="contentForm" class="form-grid" novalidate>
+          <input type="hidden" id="contentId" />
+          <div class="form-item" data-field="title">
+            <label>内容标题</label>
+            <input class="input" id="formTitle" placeholder="请输入内容标题" />
+            <span class="error-text">内容标题不能为空</span>
+          </div>
+          <div class="form-item">
+            <label>封面图片 URL</label>
+            <input class="input" id="formCoverUrl" placeholder="可填写图片地址" />
+          </div>
+          <div class="form-item full">
+            <label>内容描述</label>
+            <textarea class="textarea" id="formDescription" placeholder="请输入内容描述"></textarea>
+          </div>
+          <div class="form-item full">
+            <label>内容详情</label>
+            <textarea class="textarea" id="formDetail" placeholder="请输入内容详情"></textarea>
+          </div>
+          <div class="form-item" data-field="audio">
+            <label>音频地址</label>
+            <input class="input" id="formAudio" placeholder="/data/project/resources/audio.mp3" />
+            <span class="error-text">音频地址不能为空</span>
+          </div>
+          <div class="form-item" data-field="duration">
+            <label>时长（秒）</label>
+            <input class="input" id="formDuration" type="number" min="1" placeholder="例如 180" />
+            <span class="error-text">时长必须大于 0</span>
+          </div>
+          <div class="form-item" data-field="category">
+            <label>一级专题</label>
+            <select class="select" id="formCategory"></select>
+            <span class="error-text">请选择一级专题</span>
+          </div>
+          <div class="form-item">
+            <label>二级分类</label>
+            <select class="select" id="formSubCategory"></select>
+          </div>
+          <div class="form-item">
+            <label>关键词</label>
+            <input class="input" id="formKeyword" placeholder="睡前,海洋,安静" />
+          </div>
+          <div class="form-item">
+            <label>来源</label>
+            <select class="select" id="formSource">
+              <option value="official">官方</option>
+              <option value="ai">AI生成</option>
+              <option value="user">用户上传</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>是否官方</label>
+            <select class="select" id="formOfficial">
+              <option value="yes">是</option>
+              <option value="no">否</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>是否上架</label>
+            <select class="select" id="formStatus">
+              <option value="online">上架</option>
+              <option value="offline">下架</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>是否推荐</label>
+            <select class="select" id="formRecommend">
+              <option value="no">否</option>
+              <option value="yes">是</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>推荐排序</label>
+            <input class="input" id="formRecommendSort" type="number" min="0" value="0" />
+          </div>
+          <div class="form-item">
+            <label>内容排序</label>
+            <input class="input" id="formSort" type="number" min="0" value="0" />
+          </div>
+        </form>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close="contentModalBackdrop">取消</button>
+        <button class="btn primary" id="saveContentBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="previewModalBackdrop">
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title" id="previewModalTitle">内容预览</div>
+        <button class="close-btn" data-close="previewModalBackdrop">×</button>
+      </div>
+      <div class="modal-body" id="previewBody"></div>
+      <div class="modal-foot">
+        <button class="btn primary" data-close="previewModalBackdrop">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="categoryModalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title" id="categoryModalTitle">新增分类</div>
+        <button class="close-btn" data-close="categoryModalBackdrop">×</button>
+      </div>
+      <div class="modal-body">
+        <form id="categoryForm" class="form-grid" novalidate>
+          <input type="hidden" id="categoryId" />
+          <input type="hidden" id="categoryLevel" />
+          <div class="form-item" data-field="categoryName">
+            <label>分类名称</label>
+            <input class="input" id="categoryName" placeholder="请输入分类名称" />
+            <span class="error-text">分类名称不能为空</span>
+          </div>
+          <div class="form-item">
+            <label>分类简称</label>
+            <input class="input" id="categoryShortName" placeholder="例如 睡眠" />
+          </div>
+          <div class="form-item" data-field="categoryCode">
+            <label>分类编码</label>
+            <input class="input" id="categoryCode" placeholder="sleep_wanan" />
+            <span class="error-text">分类编码不能为空</span>
+          </div>
+          <div class="form-item">
+            <label>父级专题</label>
+            <select class="select" id="categoryParent"></select>
+          </div>
+          <div class="form-item full">
+            <label>描述</label>
+            <textarea class="textarea" id="categoryDescription" placeholder="请输入描述"></textarea>
+          </div>
+          <div class="form-item">
+            <label>状态</label>
+            <select class="select" id="categoryStatus">
+              <option value="online">启用</option>
+              <option value="offline">禁用</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label>排序</label>
+            <input class="input" id="categorySort" type="number" min="0" value="0" />
+          </div>
+        </form>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close="categoryModalBackdrop">取消</button>
+        <button class="btn primary" id="saveCategoryBtn">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="recommendPickerBackdrop">
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title">添加推荐内容</div>
+        <button class="close-btn" data-close="recommendPickerBackdrop">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="picker-actions">
+          <div>
+            <input id="pickerKeyword" class="input" placeholder="搜索标题" />
+            <select id="pickerCategory" class="select"></select>
+            <select id="pickerSubCategory" class="select"></select>
+          </div>
+          <button class="btn primary" id="pickerSearchBtn">搜索</button>
+        </div>
+        <div id="pickerTableMount"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" data-close="recommendPickerBackdrop">取消</button>
+        <button class="btn primary" id="confirmRecommendPickBtn">确认添加</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirmModalBackdrop">
+    <div class="modal small" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="modal-title" id="confirmTitle">确认操作</div>
+        <button class="close-btn" data-close="confirmModalBackdrop">×</button>
+      </div>
+      <div class="modal-body" id="confirmMessage" style="line-height: 1.8;"></div>
+      <div class="modal-foot">
+        <button class="btn" data-close="confirmModalBackdrop">取消</button>
+        <button class="btn danger" id="confirmOkBtn">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-root" id="toastRoot"></div>
+
+  <script>
+    const MAX_RECOMMEND = 2;
+
+    const sourceMap = {
+      official: { label: "官方", className: "official" },
+      ai: { label: "AI生成", className: "ai" },
+      user: { label: "用户上传", className: "user" }
+    };
+
+    const categories = [
+      {
+        id: 1,
+        name: "睡前推荐",
+        shortName: "睡眠",
+        code: "sleep",
+        description: "温柔安静、经典童话和轻声陪伴",
+        status: true,
+        sort: 1,
+        updatedAt: "2026-06-15 20:12",
+        children: [
+          { id: 11, name: "晚安", shortName: "晚安", code: "sleep_wanan", description: "安静收束的睡前内容", status: true, sort: 1, updatedAt: "2026-06-15 20:12" },
+          { id: 12, name: "冒险", shortName: "冒险", code: "sleep_maoxian", description: "低刺激冒险故事", status: true, sort: 2, updatedAt: "2026-06-12 18:40" },
+          { id: 13, name: "节奏", shortName: "节奏", code: "sleep_jiezou", description: "柔和节奏与轻声陪伴", status: false, sort: 3, updatedAt: "2026-06-10 09:21" }
+        ]
+      },
+      {
+        id: 2,
+        name: "经典童话",
+        shortName: "故事",
+        code: "story",
+        description: "适合睡前慢慢讲的善良故事",
+        status: true,
+        sort: 2,
+        updatedAt: "2026-06-14 19:28",
+        children: [
+          { id: 21, name: "童话", shortName: "童话", code: "story_fairy", description: "经典童话合集", status: true, sort: 1, updatedAt: "2026-06-14 19:28" },
+          { id: 22, name: "勇气", shortName: "勇气", code: "story_courage", description: "成长与勇气主题", status: true, sort: 2, updatedAt: "2026-06-13 13:08" }
+        ]
+      },
+      {
+        id: 3,
+        name: "启蒙儿歌",
+        shortName: "儿歌",
+        code: "music",
+        description: "数字、节奏和轻快旋律",
+        status: true,
+        sort: 3,
+        updatedAt: "2026-06-11 15:33",
+        children: [
+          { id: 31, name: "数字", shortName: "数字", code: "music_number", description: "数字启蒙", status: true, sort: 1, updatedAt: "2026-06-11 15:33" },
+          { id: 32, name: "律动", shortName: "律动", code: "music_rhythm", description: "轻快律动内容", status: true, sort: 2, updatedAt: "2026-06-11 15:35" }
+        ]
+      },
+      {
+        id: 4,
+        name: "亲子互动",
+        shortName: "亲子",
+        code: "parent",
+        description: "用投影认识颜色和世界",
+        status: true,
+        sort: 4,
+        updatedAt: "2026-06-09 16:45",
+        children: [
+          { id: 41, name: "太空", shortName: "太空", code: "parent_space", description: "星球、宇宙与探索", status: true, sort: 1, updatedAt: "2026-06-09 16:45" },
+          { id: 42, name: "海洋", shortName: "海洋", code: "parent_ocean", description: "海底世界与动物", status: true, sort: 2, updatedAt: "2026-06-09 16:47" }
+        ]
+      }
+    ];
+
+    let contents = [
+      { id: 101, title: "月光海洋晚安故事", description: "低亮度海洋投影搭配轻声故事，帮助孩子逐渐安静下来。", detail: "适合睡前 20 分钟播放，画面节奏缓慢，音频以轻声旁白和环境音为主。", cover: "sleep", audio: "/audio/moon-ocean.mp3", categoryId: 1, subCategoryId: 11, source: "official", duration: 286, plays: 1280, favorites: 146, recommended: true, recommendSort: 1, status: true, sort: 1, updatedAt: "2026-06-16 09:22", selected: false },
+      { id: 102, title: "小兔子找太阳", description: "经典童话故事，适合搭配柔和星空和暖色夜灯。", detail: "通过小兔子寻找太阳的故事引导孩子观察颜色、形状和光。", cover: "story", audio: "/audio/rabbit-sun.mp3", categoryId: 2, subCategoryId: 21, source: "official", duration: 267, plays: 986, favorites: 88, recommended: true, recommendSort: 2, status: true, sort: 2, updatedAt: "2026-06-15 18:40", selected: false },
+      { id: 103, title: "太空漫游亲子问答", description: "围绕星球、火箭和宇宙展开的亲子互动内容。", detail: "建议搭配太空主题投影，穿插 3 个简单问题，适合家长陪伴使用。", cover: "parent", audio: "/audio/space-parent.mp3", categoryId: 4, subCategoryId: 41, source: "ai", duration: 320, plays: 742, favorites: 65, recommended: false, recommendSort: 0, status: true, sort: 3, updatedAt: "2026-06-15 11:12", selected: false },
+      { id: 104, title: "森林呼吸放松练习", description: "慢节奏呼吸引导，适合睡前和放松场景。", detail: "内容以呼吸节拍和轻音乐为主，建议搭配森林或云层类投影素材。", cover: "relax", audio: "/audio/forest-breath.mp3", categoryId: 1, subCategoryId: 13, source: "official", duration: 420, plays: 513, favorites: 42, recommended: false, recommendSort: 0, status: false, sort: 4, updatedAt: "2026-06-13 20:08", selected: false },
+      { id: 105, title: "数字节奏启蒙儿歌", description: "从 1 到 10 的轻快节奏儿歌，适合白天亲子互动。", detail: "节奏明显但不过分刺激，可配合彩色圆点或波纹投影。", cover: "music", audio: "/audio/number-song.mp3", categoryId: 3, subCategoryId: 31, source: "official", duration: 156, plays: 880, favorites: 101, recommended: false, recommendSort: 0, status: true, sort: 5, updatedAt: "2026-06-12 14:55", selected: false },
+      { id: 106, title: "海底颜色认知游戏", description: "通过海洋动物认识蓝色、橙色、绿色等基础颜色。", detail: "适合搭配海底投影，家长可以根据音频提示和孩子互动。", cover: "parent", audio: "/audio/ocean-color.mp3", categoryId: 4, subCategoryId: 42, source: "user", duration: 238, plays: 296, favorites: 31, recommended: false, recommendSort: 0, status: true, sort: 6, updatedAt: "2026-06-11 10:32", selected: false }
+    ];
+
+    let state = {
+      activeTab: "content",
+      selectedTopicId: categories[0].id,
+      contentFilters: { keyword: "", categoryId: "", subCategoryId: "", source: "", status: "", recommend: "" },
+      statsFilters: { keyword: "", categoryId: "", subCategoryId: "", source: "" },
+      pickerFilters: { keyword: "", categoryId: "", subCategoryId: "" },
+      editingContentId: null,
+      editingCategory: null,
+      selectedPickerIds: new Set(),
+      confirmCallback: null,
+      lastRecommendUpdate: "2026-06-16 09:22"
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    function formatDuration(seconds) {
+      const min = Math.floor(seconds / 60).toString().padStart(2, "0");
+      const sec = Math.floor(seconds % 60).toString().padStart(2, "0");
+      return `${min}:${sec}`;
+    }
+
+    function getCategory(categoryId) {
+      return categories.find(item => item.id === Number(categoryId));
+    }
+
+    function getSubCategory(categoryId, subCategoryId) {
+      const category = getCategory(categoryId);
+      if (!category) return null;
+      return category.children.find(item => item.id === Number(subCategoryId));
+    }
+
+    function categoryName(categoryId) {
+      return getCategory(categoryId)?.name || "-";
+    }
+
+    function subCategoryName(categoryId, subCategoryId) {
+      return getSubCategory(categoryId, subCategoryId)?.name || "-";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function toast(message, type = "success") {
+      const root = $("#toastRoot");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = message;
+      root.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateX(12px)";
+        setTimeout(() => el.remove(), 180);
+      }, 2200);
+    }
+
+    function openModal(id) {
+      $(`#${id}`).classList.add("show");
+    }
+
+    function closeModal(id) {
+      $(`#${id}`).classList.remove("show");
+    }
+
+    function confirmAction(title, message, callback) {
+      $("#confirmTitle").textContent = title;
+      $("#confirmMessage").innerHTML = message;
+      state.confirmCallback = callback;
+      openModal("confirmModalBackdrop");
+    }
+
+    function populateCategorySelect(select, value = "", includeAll = true) {
+      select.innerHTML = includeAll ? `<option value="">全部专题</option>` : `<option value="">请选择专题</option>`;
+      categories.forEach(category => {
+        select.insertAdjacentHTML("beforeend", `<option value="${category.id}">${escapeHtml(category.name)}</option>`);
+      });
+      select.value = value;
+    }
+
+    function populateSubCategorySelect(select, categoryId, value = "", includeAll = true) {
+      select.innerHTML = includeAll ? `<option value="">全部分类</option>` : `<option value="">请选择分类</option>`;
+      const category = getCategory(categoryId);
+      if (category) {
+        category.children.forEach(sub => {
+          select.insertAdjacentHTML("beforeend", `<option value="${sub.id}">${escapeHtml(sub.name)}</option>`);
+        });
+      }
+      select.value = value;
+    }
+
+    function syncSelects() {
+      populateCategorySelect($("#contentCategory"), state.contentFilters.categoryId);
+      populateSubCategorySelect($("#contentSubCategory"), state.contentFilters.categoryId, state.contentFilters.subCategoryId);
+      populateCategorySelect($("#statsCategory"), state.statsFilters.categoryId);
+      populateSubCategorySelect($("#statsSubCategory"), state.statsFilters.categoryId, state.statsFilters.subCategoryId);
+      populateCategorySelect($("#pickerCategory"), state.pickerFilters.categoryId);
+      populateSubCategorySelect($("#pickerSubCategory"), state.pickerFilters.categoryId, state.pickerFilters.subCategoryId);
+      populateCategorySelect($("#formCategory"), "", false);
+      populateSubCategorySelect($("#formSubCategory"), "", "", false);
+      populateCategorySelect($("#categoryParent"), "", true);
+      $("#categoryParent option:first-child").textContent = "无父级专题";
+    }
+
+    function filteredContents(filters = state.contentFilters) {
+      return contents.filter(item => {
+        const keyword = filters.keyword.trim().toLowerCase();
+        const text = `${item.title} ${item.description} ${categoryName(item.categoryId)} ${subCategoryName(item.categoryId, item.subCategoryId)}`.toLowerCase();
+        if (keyword && !text.includes(keyword)) return false;
+        if (filters.categoryId && item.categoryId !== Number(filters.categoryId)) return false;
+        if (filters.subCategoryId && item.subCategoryId !== Number(filters.subCategoryId)) return false;
+        if (filters.source && item.source !== filters.source) return false;
+        if (filters.status === "online" && !item.status) return false;
+        if (filters.status === "offline" && item.status) return false;
+        if (filters.recommend === "yes" && !item.recommended) return false;
+        if (filters.recommend === "no" && item.recommended) return false;
+        return true;
+      });
+    }
+
+    function renderContentTable() {
+      const list = filteredContents();
+      const mount = $("#contentTableMount");
+      if (!list.length) {
+        mount.innerHTML = `
+          <div class="empty">
+            <div>
+              <div class="empty-illustration"></div>
+              <div>暂无投影灯内容</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+      const allSelected = list.every(item => item.selected);
+      mount.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 64px;">选择</th>
+                <th style="width: 80px;">封面</th>
+                <th style="width: 230px;">标题</th>
+                <th style="width: 110px;">一级专题</th>
+                <th style="width: 110px;">二级分类</th>
+                <th style="width: 92px;">来源</th>
+                <th style="width: 82px;">时长</th>
+                <th style="width: 86px;">播放量</th>
+                <th style="width: 82px;">推荐</th>
+                <th style="width: 82px;">状态</th>
+                <th style="width: 70px;">排序</th>
+                <th style="width: 132px;">更新时间</th>
+                <th style="width: 230px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(item => contentRow(item)).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <div class="batch-actions">
+            <button class="btn ghost" id="selectAllContentBtn">${allSelected ? "取消全选" : "全选"}</button>
+            <button class="btn success" id="batchOnlineBtn">批量上架</button>
+            <button class="btn" id="batchOfflineBtn">批量下架</button>
+            <button class="btn danger" id="batchDeleteBtn">批量删除</button>
+          </div>
+          <div class="pagination">
+            <button class="page-btn" disabled>首页</button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn" disabled>下一页</button>
+            <span style="color: var(--muted); font-size: 12px;">共 ${list.length} 条</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function contentRow(item) {
+      const source = sourceMap[item.source];
+      return `
+        <tr>
+          <td><input class="checkbox content-check" type="checkbox" data-id="${item.id}" ${item.selected ? "checked" : ""} /></td>
+          <td><div class="cover ${item.cover}">${coverText(item)}</div></td>
+          <td class="title-cell">
+            <div class="title-main" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+            <div class="title-sub" title="${escapeHtml(item.description)}">${escapeHtml(item.description)}</div>
+          </td>
+          <td>${escapeHtml(categoryName(item.categoryId))}</td>
+          <td>${escapeHtml(subCategoryName(item.categoryId, item.subCategoryId))}</td>
+          <td><span class="tag ${source.className}">${source.label}</span></td>
+          <td>${formatDuration(item.duration)}</td>
+          <td>${item.plays}</td>
+          <td><span class="switch ${item.recommended ? "on" : ""}" data-action="toggle-recommend" data-id="${item.id}"></span></td>
+          <td><span class="tag ${item.status ? "online" : "offline"}">${item.status ? "上架" : "下架"}</span></td>
+          <td>${item.sort}</td>
+          <td>${item.updatedAt}</td>
+          <td>
+            <button class="text-btn" data-action="edit-content" data-id="${item.id}">编辑</button>
+            <button class="text-btn" data-action="preview" data-id="${item.id}">预览</button>
+            <button class="text-btn" data-action="toggle-status" data-id="${item.id}">${item.status ? "下架" : "上架"}</button>
+            <button class="text-btn" data-action="toggle-recommend" data-id="${item.id}">${item.recommended ? "取消推荐" : "推荐"}</button>
+            <button class="text-btn danger" data-action="delete-content" data-id="${item.id}">删除</button>
+          </td>
+        </tr>
+      `;
+    }
+
+    function coverText(item) {
+      const names = { sleep: "眠", story: "童", music: "歌", parent: "亲", relax: "息" };
+      return names[item.cover] || "灯";
+    }
+
+    function renderTopics() {
+      const mount = $("#topicList");
+      mount.innerHTML = categories.map(category => `
+        <div class="topic-item ${category.id === state.selectedTopicId ? "active" : ""}" data-topic-id="${category.id}">
+          <div class="topic-top">
+            <span class="topic-name">${escapeHtml(category.name)}</span>
+            <span class="tag ${category.status ? "online" : "offline"}">${category.status ? "启用" : "禁用"}</span>
+          </div>
+          <div class="topic-meta">${escapeHtml(category.shortName)} · ${escapeHtml(category.code)} · ${category.children.length} 个二级分类</div>
+          <div style="margin-top: 8px;">
+            <button class="text-btn" data-action="edit-topic" data-id="${category.id}">编辑</button>
+            <button class="text-btn" data-action="toggle-topic" data-id="${category.id}">${category.status ? "禁用" : "启用"}</button>
+          </div>
+        </div>
+      `).join("");
+      renderSubCategories();
+    }
+
+    function renderSubCategories() {
+      const category = getCategory(state.selectedTopicId);
+      $("#subCategoryTitle").textContent = category ? `${category.name} · 二级分类` : "二级分类";
+      const mount = $("#subCategoryTableMount");
+      if (!category || !category.children.length) {
+        mount.innerHTML = `
+          <div class="empty">
+            <div>
+              <div class="empty-illustration"></div>
+              <div>暂无分类，请先新增专题</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+      mount.innerHTML = `
+        <div class="table-wrap">
+          <table style="min-width: 820px;">
+            <thead>
+              <tr>
+                <th style="width: 64px;">选择</th>
+                <th>分类名称</th>
+                <th>分类简称</th>
+                <th>分类编码</th>
+                <th>描述</th>
+                <th style="width: 80px;">状态</th>
+                <th style="width: 70px;">排序</th>
+                <th style="width: 130px;">更新时间</th>
+                <th style="width: 160px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${category.children.map(sub => `
+                <tr>
+                  <td><input type="checkbox" class="checkbox sub-check" data-id="${sub.id}" /></td>
+                  <td>${escapeHtml(sub.name)}</td>
+                  <td>${escapeHtml(sub.shortName)}</td>
+                  <td>${escapeHtml(sub.code)}</td>
+                  <td class="title-cell">${escapeHtml(sub.description)}</td>
+                  <td><span class="tag ${sub.status ? "online" : "offline"}">${sub.status ? "启用" : "禁用"}</span></td>
+                  <td>${sub.sort}</td>
+                  <td>${sub.updatedAt}</td>
+                  <td>
+                    <button class="text-btn" data-action="edit-sub" data-id="${sub.id}">编辑</button>
+                    <button class="text-btn" data-action="toggle-sub" data-id="${sub.id}">${sub.status ? "禁用" : "启用"}</button>
+                    <button class="text-btn danger" data-action="delete-sub" data-id="${sub.id}">删除</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function recommendedList() {
+      return contents.filter(item => item.recommended).sort((a, b) => a.recommendSort - b.recommendSort);
+    }
+
+    function normalizeRecommendSort() {
+      recommendedList().forEach((item, index) => {
+        item.recommendSort = index + 1;
+      });
+    }
+
+    function renderRecommend() {
+      normalizeRecommendSort();
+      const list = recommendedList();
+      $("#recommendCount").textContent = list.length;
+      $("#recommendUpdatedAt").textContent = state.lastRecommendUpdate;
+      const mount = $("#recommendTableMount");
+      if (!list.length) {
+        mount.innerHTML = `
+          <div class="empty">
+            <div>
+              <div class="empty-illustration"></div>
+              <div>暂无推荐内容</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+      mount.innerHTML = `
+        <div class="table-wrap">
+          <table style="min-width: 980px;">
+            <thead>
+              <tr>
+                <th style="width: 70px;">排序</th>
+                <th style="width: 80px;">封面</th>
+                <th>标题</th>
+                <th style="width: 110px;">一级专题</th>
+                <th style="width: 110px;">二级分类</th>
+                <th style="width: 82px;">时长</th>
+                <th style="width: 86px;">播放量</th>
+                <th style="width: 82px;">状态</th>
+                <th style="width: 210px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((item, index) => `
+                <tr>
+                  <td>${index + 1}</td>
+                  <td><div class="cover ${item.cover}">${coverText(item)}</div></td>
+                  <td class="title-cell"><div class="title-main">${escapeHtml(item.title)}</div><div class="title-sub">${escapeHtml(item.description)}</div></td>
+                  <td>${escapeHtml(categoryName(item.categoryId))}</td>
+                  <td>${escapeHtml(subCategoryName(item.categoryId, item.subCategoryId))}</td>
+                  <td>${formatDuration(item.duration)}</td>
+                  <td>${item.plays}</td>
+                  <td><span class="tag ${item.status ? "online" : "offline"}">${item.status ? "上架" : "下架"}</span></td>
+                  <td>
+                    <button class="text-btn" data-action="move-up" data-id="${item.id}" ${index === 0 ? "disabled" : ""}>上移</button>
+                    <button class="text-btn" data-action="move-down" data-id="${item.id}" ${index === list.length - 1 ? "disabled" : ""}>下移</button>
+                    <button class="text-btn" data-action="preview" data-id="${item.id}">预览</button>
+                    <button class="text-btn danger" data-action="cancel-recommend" data-id="${item.id}">取消推荐</button>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderStats() {
+      const onlineTotal = contents.filter(item => item.status).length;
+      const recommendTotal = contents.filter(item => item.recommended).length;
+      const playTotal = contents.reduce((sum, item) => sum + item.plays, 0);
+      const favoriteTotal = contents.reduce((sum, item) => sum + item.favorites, 0);
+      const cards = [
+        ["内容总数", contents.length, "全部内容库条目"],
+        ["上架内容", onlineTotal, "当前可展示内容"],
+        ["当前推荐", recommendTotal, "推荐位内容"],
+        ["总播放量", playTotal, "累计播放次数"],
+        ["收藏总数", favoriteTotal, "用户收藏内容"]
+      ];
+      $("#statsCards").innerHTML = cards.map(([label, value, foot]) => `
+        <div class="stat-card">
+          <div class="stat-label">${label}</div>
+          <div class="stat-value">${value}</div>
+          <div class="stat-foot">${foot}</div>
+        </div>
+      `).join("");
+
+      const filtered = filteredContents({
+        keyword: state.statsFilters.keyword,
+        categoryId: state.statsFilters.categoryId,
+        subCategoryId: state.statsFilters.subCategoryId,
+        source: state.statsFilters.source,
+        status: "",
+        recommend: ""
+      }).sort((a, b) => b.plays - a.plays);
+
+      const mount = $("#statsTableMount");
+      if (!filtered.length) {
+        mount.innerHTML = `
+          <div class="empty">
+            <div>
+              <div class="empty-illustration"></div>
+              <div>暂无播放数据</div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+      mount.innerHTML = `
+        <div class="table-wrap">
+          <table style="min-width: 1040px;">
+            <thead>
+              <tr>
+                <th style="width: 70px;">排名</th>
+                <th style="width: 80px;">封面</th>
+                <th>标题</th>
+                <th style="width: 160px;">分类</th>
+                <th style="width: 92px;">来源</th>
+                <th style="width: 92px;">播放次数</th>
+                <th style="width: 92px;">收藏次数</th>
+                <th style="width: 140px;">最近播放时间</th>
+                <th style="width: 82px;">状态</th>
+                <th style="width: 150px;">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map((item, index) => {
+                const source = sourceMap[item.source];
+                return `
+                  <tr>
+                    <td>${index + 1}</td>
+                    <td><div class="cover ${item.cover}">${coverText(item)}</div></td>
+                    <td class="title-cell"><div class="title-main">${escapeHtml(item.title)}</div><div class="title-sub">${escapeHtml(item.description)}</div></td>
+                    <td>${escapeHtml(categoryName(item.categoryId))} / ${escapeHtml(subCategoryName(item.categoryId, item.subCategoryId))}</td>
+                    <td><span class="tag ${source.className}">${source.label}</span></td>
+                    <td>${item.plays}</td>
+                    <td>${item.favorites}</td>
+                    <td>${item.updatedAt}</td>
+                    <td><span class="tag ${item.status ? "online" : "offline"}">${item.status ? "上架" : "下架"}</span></td>
+                    <td>
+                      <button class="text-btn" data-action="preview" data-id="${item.id}">查看内容</button>
+                      <button class="text-btn" data-action="toggle-recommend" data-id="${item.id}">设为推荐</button>
+                    </td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderPicker() {
+      const currentCount = recommendedList().length;
+      const filters = {
+        keyword: state.pickerFilters.keyword,
+        categoryId: state.pickerFilters.categoryId,
+        subCategoryId: state.pickerFilters.subCategoryId,
+        source: "",
+        status: "online",
+        recommend: ""
+      };
+      const list = filteredContents(filters);
+      const mount = $("#pickerTableMount");
+      if (!list.length) {
+        mount.innerHTML = `<div class="empty"><div><div class="empty-illustration"></div><div>暂无可添加内容</div></div></div>`;
+        return;
+      }
+      mount.innerHTML = `
+        <div style="margin-bottom: 10px; color: var(--muted); font-size: 13px;">当前已推荐 ${currentCount} 条，最多 ${MAX_RECOMMEND} 条</div>
+        <div class="table-wrap">
+          <table style="min-width: 760px;">
+            <thead>
+              <tr>
+                <th style="width: 70px;">选择</th>
+                <th style="width: 80px;">封面</th>
+                <th>标题</th>
+                <th style="width: 170px;">分类</th>
+                <th style="width: 82px;">时长</th>
+                <th style="width: 82px;">状态</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map(item => {
+                const disabled = item.recommended || !item.status;
+                const checked = item.recommended || state.selectedPickerIds.has(item.id);
+                return `
+                  <tr>
+                    <td><input class="checkbox picker-check" type="checkbox" data-id="${item.id}" ${checked ? "checked" : ""} ${disabled ? "disabled" : ""} /></td>
+                    <td><div class="cover ${item.cover}">${coverText(item)}</div></td>
+                    <td class="title-cell"><div class="title-main">${escapeHtml(item.title)}</div><div class="title-sub">${item.recommended ? "已在推荐位" : escapeHtml(item.description)}</div></td>
+                    <td>${escapeHtml(categoryName(item.categoryId))} / ${escapeHtml(subCategoryName(item.categoryId, item.subCategoryId))}</td>
+                    <td>${formatDuration(item.duration)}</td>
+                    <td><span class="tag ${item.status ? "online" : "offline"}">${item.status ? "上架" : "下架"}</span></td>
+                  </tr>
+                `;
+              }).join("")}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      syncSelects();
+      renderContentTable();
+      renderTopics();
+      renderRecommend();
+      renderStats();
+    }
+
+    function openContentDialog(item = null) {
+      clearFormErrors("#contentForm");
+      state.editingContentId = item?.id || null;
+      $("#contentModalTitle").textContent = item ? "编辑投影灯内容" : "新增投影灯内容";
+      $("#contentId").value = item?.id || "";
+      $("#formTitle").value = item?.title || "";
+      $("#formCoverUrl").value = item?.coverUrl || "";
+      $("#formDescription").value = item?.description || "";
+      $("#formDetail").value = item?.detail || "";
+      $("#formAudio").value = item?.audio || "";
+      $("#formDuration").value = item?.duration || "";
+      $("#formKeyword").value = item?.keyword || "";
+      $("#formSource").value = item?.source || "official";
+      $("#formOfficial").value = item?.source === "official" ? "yes" : "no";
+      $("#formStatus").value = item?.status === false ? "offline" : "online";
+      $("#formRecommend").value = item?.recommended ? "yes" : "no";
+      $("#formRecommendSort").value = item?.recommendSort || 0;
+      $("#formSort").value = item?.sort || 0;
+      populateCategorySelect($("#formCategory"), item?.categoryId || "", false);
+      populateSubCategorySelect($("#formSubCategory"), item?.categoryId || "", item?.subCategoryId || "", false);
+      openModal("contentModalBackdrop");
+    }
+
+    function saveContent() {
+      clearFormErrors("#contentForm");
+      let valid = true;
+      if (!$("#formTitle").value.trim()) {
+        markError("title");
+        valid = false;
+      }
+      if (!$("#formAudio").value.trim()) {
+        markError("audio");
+        valid = false;
+      }
+      if (Number($("#formDuration").value) <= 0) {
+        markError("duration");
+        valid = false;
+      }
+      if (!$("#formCategory").value) {
+        markError("category");
+        valid = false;
+      }
+      if (!valid) {
+        toast("请检查必填字段", "warning");
+        return;
+      }
+
+      const payload = {
+        title: $("#formTitle").value.trim(),
+        description: $("#formDescription").value.trim(),
+        detail: $("#formDetail").value.trim(),
+        cover: getCategory(Number($("#formCategory").value))?.code === "music" ? "music" : getCoverByCategory(Number($("#formCategory").value)),
+        audio: $("#formAudio").value.trim(),
+        categoryId: Number($("#formCategory").value),
+        subCategoryId: Number($("#formSubCategory").value) || null,
+        source: $("#formSource").value,
+        duration: Number($("#formDuration").value),
+        recommended: $("#formRecommend").value === "yes",
+        recommendSort: Number($("#formRecommendSort").value) || 0,
+        status: $("#formStatus").value === "online",
+        sort: Number($("#formSort").value) || 0,
+        updatedAt: "2026-06-16 10:00"
+      };
+
+      if (payload.recommended && !payload.status) {
+        toast("下架内容不能设为推荐", "warning");
+        return;
+      }
+
+      if (state.editingContentId) {
+        const index = contents.findIndex(item => item.id === state.editingContentId);
+        contents[index] = { ...contents[index], ...payload };
+        toast("保存成功");
+      } else {
+        contents.unshift({
+          id: Math.max(...contents.map(item => item.id)) + 1,
+          plays: 0,
+          favorites: 0,
+          selected: false,
+          ...payload
+        });
+        toast("新增成功");
+      }
+      closeModal("contentModalBackdrop");
+      renderAll();
+    }
+
+    function getCoverByCategory(categoryId) {
+      const category = getCategory(categoryId);
+      if (!category) return "sleep";
+      const map = { sleep: "sleep", story: "story", music: "music", parent: "parent" };
+      return map[category.code] || "relax";
+    }
+
+    function markError(field) {
+      $(`#contentForm [data-field="${field}"]`)?.classList.add("error");
+      $(`#categoryForm [data-field="${field}"]`)?.classList.add("error");
+    }
+
+    function clearFormErrors(scope) {
+      $$(`${scope} .form-item.error`).forEach(item => item.classList.remove("error"));
+    }
+
+    function previewContent(id) {
+      const item = contents.find(content => content.id === Number(id));
+      if (!item) return;
+      const source = sourceMap[item.source];
+      $("#previewModalTitle").textContent = "内容预览";
+      $("#previewBody").innerHTML = `
+        <div class="preview-layout">
+          <div>
+            <div class="preview-cover ${item.cover}">${coverText(item)}</div>
+          </div>
+          <div>
+            <h2 style="margin: 0 0 4px; font-size: 22px;">${escapeHtml(item.title)}</h2>
+            <div class="preview-meta">
+              <span class="tag ${source.className}">${source.label}</span>
+              <span class="tag ${item.status ? "online" : "offline"}">${item.status ? "上架" : "下架"}</span>
+              <span class="tag ${item.recommended ? "recommend" : "empty"}">${item.recommended ? "每日推荐" : "未推荐"}</span>
+              <span class="tag empty">${escapeHtml(categoryName(item.categoryId))} / ${escapeHtml(subCategoryName(item.categoryId, item.subCategoryId))}</span>
+              <span class="tag empty">${formatDuration(item.duration)}</span>
+              <span class="tag empty">播放 ${item.plays}</span>
+            </div>
+            <div class="audio-bar">
+              <button class="play-btn" id="mockPlayBtn">▶</button>
+              <div class="progress"><span></span></div>
+              <span style="color: var(--muted); font-size: 12px;">${formatDuration(item.duration)}</span>
+            </div>
+            <div class="text-block"><strong>内容描述：</strong>${escapeHtml(item.description)}</div>
+            <div class="text-block"><strong>内容详情：</strong>${escapeHtml(item.detail)}</div>
+          </div>
+        </div>
+      `;
+      openModal("previewModalBackdrop");
+    }
+
+    function toggleStatus(id) {
+      const item = contents.find(content => content.id === Number(id));
+      if (!item) return;
+      item.status = !item.status;
+      if (!item.status && item.recommended) {
+        item.recommended = false;
+        item.recommendSort = 0;
+      }
+      toast(item.status ? "已上架" : "已下架");
+      renderAll();
+    }
+
+    function toggleRecommend(id) {
+      const item = contents.find(content => content.id === Number(id));
+      if (!item) return;
+      if (!item.status) {
+        toast("下架内容不可推荐", "warning");
+        return;
+      }
+      if (!item.recommended && recommendedList().length >= MAX_RECOMMEND) {
+        toast("每日推荐数量已达上限", "warning");
+        return;
+      }
+      item.recommended = !item.recommended;
+      item.recommendSort = item.recommended ? recommendedList().length + 1 : 0;
+      state.lastRecommendUpdate = "2026-06-16 10:00";
+      toast(item.recommended ? "已设为推荐" : "已取消推荐");
+      renderAll();
+    }
+
+    function deleteContent(id) {
+      const item = contents.find(content => content.id === Number(id));
+      if (!item) return;
+      confirmAction("删除内容", `确定要删除「${escapeHtml(item.title)}」吗？`, () => {
+        contents = contents.filter(content => content.id !== Number(id));
+        toast("删除成功");
+        renderAll();
+      });
+    }
+
+    function selectedContents() {
+      return contents.filter(item => item.selected);
+    }
+
+    function batchSetStatus(status) {
+      const selected = selectedContents();
+      if (!selected.length) {
+        toast("请先选择内容", "warning");
+        return;
+      }
+      selected.forEach(item => {
+        item.status = status;
+        if (!status && item.recommended) {
+          item.recommended = false;
+          item.recommendSort = 0;
+        }
+        item.selected = false;
+      });
+      toast(status ? "批量上架成功" : "批量下架成功");
+      renderAll();
+    }
+
+    function batchDelete() {
+      const selected = selectedContents();
+      if (!selected.length) {
+        toast("请先选择内容", "warning");
+        return;
+      }
+      confirmAction("批量删除", `确定要删除选中的 ${selected.length} 条内容吗？`, () => {
+        const ids = selected.map(item => item.id);
+        contents = contents.filter(item => !ids.includes(item.id));
+        toast("批量删除成功");
+        renderAll();
+      });
+    }
+
+    function openCategoryDialog(level, data = null) {
+      clearFormErrors("#categoryForm");
+      state.editingCategory = data ? { level, id: data.id } : null;
+      $("#categoryLevel").value = level;
+      $("#categoryId").value = data?.id || "";
+      $("#categoryModalTitle").textContent = data ? "编辑分类" : level === "topic" ? "新增专题" : "新增分类";
+      $("#categoryName").value = data?.name || "";
+      $("#categoryShortName").value = data?.shortName || "";
+      $("#categoryCode").value = data?.code || "";
+      $("#categoryCode").disabled = Boolean(data);
+      $("#categoryDescription").value = data?.description || "";
+      $("#categoryStatus").value = data?.status === false ? "offline" : "online";
+      $("#categorySort").value = data?.sort || 0;
+      populateCategorySelect($("#categoryParent"), level === "sub" ? state.selectedTopicId : "", true);
+      $("#categoryParent option:first-child").textContent = "无父级专题";
+      $("#categoryParent").disabled = level === "topic";
+      openModal("categoryModalBackdrop");
+    }
+
+    function saveCategory() {
+      clearFormErrors("#categoryForm");
+      let valid = true;
+      if (!$("#categoryName").value.trim()) {
+        markError("categoryName");
+        valid = false;
+      }
+      if (!$("#categoryCode").value.trim()) {
+        markError("categoryCode");
+        valid = false;
+      }
+      if (!valid) {
+        toast("请检查必填字段", "warning");
+        return;
+      }
+
+      const level = $("#categoryLevel").value;
+      const payload = {
+        name: $("#categoryName").value.trim(),
+        shortName: $("#categoryShortName").value.trim(),
+        code: $("#categoryCode").value.trim(),
+        description: $("#categoryDescription").value.trim(),
+        status: $("#categoryStatus").value === "online",
+        sort: Number($("#categorySort").value) || 0,
+        updatedAt: "2026-06-16 10:00"
+      };
+
+      if (state.editingCategory) {
+        if (level === "topic") {
+          const topic = getCategory(state.editingCategory.id);
+          Object.assign(topic, payload);
+        } else {
+          const topic = getCategory(state.selectedTopicId);
+          const sub = topic.children.find(item => item.id === state.editingCategory.id);
+          Object.assign(sub, payload);
+        }
+        toast("保存成功");
+      } else if (level === "topic") {
+        const id = Math.max(...categories.map(item => item.id)) + 1;
+        categories.push({ id, children: [], ...payload });
+        state.selectedTopicId = id;
+        toast("新增专题成功");
+      } else {
+        const topic = getCategory(Number($("#categoryParent").value) || state.selectedTopicId);
+        const allSubIds = categories.flatMap(item => item.children.map(sub => sub.id));
+        topic.children.push({ id: Math.max(...allSubIds) + 1, ...payload });
+        state.selectedTopicId = topic.id;
+        toast("新增分类成功");
+      }
+      $("#categoryCode").disabled = false;
+      $("#categoryParent").disabled = false;
+      closeModal("categoryModalBackdrop");
+      renderAll();
+    }
+
+    function findSubById(id) {
+      for (const topic of categories) {
+        const sub = topic.children.find(item => item.id === Number(id));
+        if (sub) return { topic, sub };
+      }
+      return null;
+    }
+
+    function moveRecommend(id, direction) {
+      const list = recommendedList();
+      const index = list.findIndex(item => item.id === Number(id));
+      const nextIndex = index + direction;
+      if (nextIndex < 0 || nextIndex >= list.length) return;
+      const currentSort = list[index].recommendSort;
+      list[index].recommendSort = list[nextIndex].recommendSort;
+      list[nextIndex].recommendSort = currentSort;
+      state.lastRecommendUpdate = "2026-06-16 10:00";
+      renderRecommend();
+    }
+
+    function confirmPickerSelection() {
+      const toAdd = Array.from(state.selectedPickerIds).map(id => contents.find(item => item.id === id)).filter(Boolean);
+      if (!toAdd.length) {
+        toast("请先选择内容", "warning");
+        return;
+      }
+      const available = MAX_RECOMMEND - recommendedList().length;
+      if (toAdd.length > available) {
+        toast("每日推荐数量已达上限", "warning");
+        return;
+      }
+      toAdd.forEach(item => {
+        item.recommended = true;
+        item.recommendSort = recommendedList().length + 1;
+      });
+      state.selectedPickerIds.clear();
+      state.lastRecommendUpdate = "2026-06-16 10:00";
+      closeModal("recommendPickerBackdrop");
+      toast("添加推荐成功");
+      renderAll();
+    }
+
+    function switchSceneManagementPage(page) {
+      const isProjector = page === "projector";
+      $("#projectorPage").classList.toggle("active", isProjector);
+      $("#elderlyPage").classList.toggle("active", page === "elderly");
+      $$("#sceneManagementMenu [data-scene-page]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.scenePage === page);
+      });
+      $("#sceneManagementTrigger").classList.add("active");
+      if (isProjector) renderAll();
+    }
+
+    function bindEvents() {
+      $$(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+          state.activeTab = tab;
+          $$(".tab-btn").forEach(item => item.classList.toggle("active", item.dataset.tab === tab));
+          $$(".tab-panel").forEach(panel => panel.classList.remove("active"));
+          $(`#${tab}Panel`).classList.add("active");
+        });
+      });
+
+      $$("[data-close]").forEach(btn => {
+        btn.addEventListener("click", () => closeModal(btn.dataset.close));
+      });
+
+      $("#quickAddBtn").addEventListener("click", () => openContentDialog());
+      $("#contentAddBtn").addEventListener("click", () => openContentDialog());
+      $("#saveContentBtn").addEventListener("click", saveContent);
+      $("#saveCategoryBtn").addEventListener("click", saveCategory);
+      $("#confirmOkBtn").addEventListener("click", () => {
+        closeModal("confirmModalBackdrop");
+        if (state.confirmCallback) state.confirmCallback();
+        state.confirmCallback = null;
+      });
+
+      $$("#sceneManagementMenu [data-scene-page]").forEach(btn => {
+        btn.addEventListener("click", () => switchSceneManagementPage(btn.dataset.scenePage));
+      });
+
+      $("#globalSearchBtn").addEventListener("click", () => {
+        state.contentFilters.keyword = $("#globalSearch").value;
+        $("#contentKeyword").value = $("#globalSearch").value;
+        $(".tab-btn[data-tab='content']").click();
+        simulateLoading("contentLoading", renderContentTable);
+      });
+
+      $("#contentSearchBtn").addEventListener("click", () => {
+        state.contentFilters = {
+          keyword: $("#contentKeyword").value,
+          categoryId: $("#contentCategory").value,
+          subCategoryId: $("#contentSubCategory").value,
+          source: $("#contentSource").value,
+          status: $("#contentStatus").value,
+          recommend: $("#contentRecommend").value
+        };
+        simulateLoading("contentLoading", renderContentTable);
+      });
+
+      $("#contentResetBtn").addEventListener("click", () => {
+        state.contentFilters = { keyword: "", categoryId: "", subCategoryId: "", source: "", status: "", recommend: "" };
+        $("#contentKeyword").value = "";
+        $("#contentSource").value = "";
+        $("#contentStatus").value = "";
+        $("#contentRecommend").value = "";
+        syncSelects();
+        renderContentTable();
+      });
+
+      $("#contentCategory").addEventListener("change", event => {
+        state.contentFilters.categoryId = event.target.value;
+        state.contentFilters.subCategoryId = "";
+        populateSubCategorySelect($("#contentSubCategory"), event.target.value, "");
+      });
+
+      $("#statsCategory").addEventListener("change", event => {
+        state.statsFilters.categoryId = event.target.value;
+        state.statsFilters.subCategoryId = "";
+        populateSubCategorySelect($("#statsSubCategory"), event.target.value, "");
+      });
+
+      $("#pickerCategory").addEventListener("change", event => {
+        state.pickerFilters.categoryId = event.target.value;
+        state.pickerFilters.subCategoryId = "";
+        populateSubCategorySelect($("#pickerSubCategory"), event.target.value, "");
+      });
+
+      $("#formCategory").addEventListener("change", event => {
+        populateSubCategorySelect($("#formSubCategory"), event.target.value, "", false);
+      });
+
+      $("#contentTableMount").addEventListener("change", event => {
+        if (event.target.classList.contains("content-check")) {
+          const item = contents.find(content => content.id === Number(event.target.dataset.id));
+          if (item) item.selected = event.target.checked;
+          renderContentTable();
+        }
+      });
+
+      $("#contentTableMount").addEventListener("click", event => {
+        const actionEl = event.target.closest("[data-action], #selectAllContentBtn, #batchOnlineBtn, #batchOfflineBtn, #batchDeleteBtn");
+        if (!actionEl) return;
+        const id = actionEl.dataset.id;
+        const action = actionEl.dataset.action;
+        if (actionEl.id === "selectAllContentBtn") {
+          const list = filteredContents();
+          const shouldSelect = !list.every(item => item.selected);
+          list.forEach(item => item.selected = shouldSelect);
+          renderContentTable();
+        } else if (actionEl.id === "batchOnlineBtn") {
+          batchSetStatus(true);
+        } else if (actionEl.id === "batchOfflineBtn") {
+          batchSetStatus(false);
+        } else if (actionEl.id === "batchDeleteBtn") {
+          batchDelete();
+        } else if (action === "edit-content") {
+          openContentDialog(contents.find(item => item.id === Number(id)));
+        } else if (action === "preview") {
+          previewContent(id);
+        } else if (action === "toggle-status") {
+          toggleStatus(id);
+        } else if (action === "toggle-recommend") {
+          toggleRecommend(id);
+        } else if (action === "delete-content") {
+          deleteContent(id);
+        }
+      });
+
+      $("#topicList").addEventListener("click", event => {
+        const actionEl = event.target.closest("[data-action], .topic-item");
+        if (!actionEl) return;
+        if (actionEl.classList.contains("topic-item")) {
+          state.selectedTopicId = Number(actionEl.dataset.topicId);
+          renderTopics();
+          return;
+        }
+        event.stopPropagation();
+        const action = actionEl.dataset.action;
+        const id = Number(actionEl.dataset.id);
+        const topic = getCategory(id);
+        if (action === "edit-topic") {
+          openCategoryDialog("topic", topic);
+        }
+        if (action === "toggle-topic") {
+          topic.status = !topic.status;
+          toast(topic.status ? "专题已启用" : "专题已禁用");
+          renderTopics();
+        }
+      });
+
+      $("#addTopicBtn").addEventListener("click", () => openCategoryDialog("topic"));
+      $("#addSubCategoryBtn").addEventListener("click", () => openCategoryDialog("sub"));
+      $("#deleteTopicBtn").addEventListener("click", () => {
+        const topic = getCategory(state.selectedTopicId);
+        confirmAction("删除专题", `确定要删除「${escapeHtml(topic.name)}」吗？`, () => {
+          const index = categories.findIndex(item => item.id === state.selectedTopicId);
+          categories.splice(index, 1);
+          state.selectedTopicId = categories[0]?.id || null;
+          toast("专题已删除");
+          renderAll();
+        });
+      });
+
+      $("#subCategoryTableMount").addEventListener("click", event => {
+        const actionEl = event.target.closest("[data-action]");
+        if (!actionEl) return;
+        const action = actionEl.dataset.action;
+        const found = findSubById(actionEl.dataset.id);
+        if (!found) return;
+        if (action === "edit-sub") openCategoryDialog("sub", found.sub);
+        if (action === "toggle-sub") {
+          found.sub.status = !found.sub.status;
+          toast(found.sub.status ? "分类已启用" : "分类已禁用");
+          renderSubCategories();
+        }
+        if (action === "delete-sub") {
+          confirmAction("删除分类", `确定要删除「${escapeHtml(found.sub.name)}」吗？`, () => {
+            found.topic.children = found.topic.children.filter(item => item.id !== found.sub.id);
+            toast("分类已删除");
+            renderSubCategories();
+          });
+        }
+      });
+
+      $("#deleteSubCategoryBtn").addEventListener("click", () => {
+        const checkedIds = $$(".sub-check:checked").map(item => Number(item.dataset.id));
+        if (!checkedIds.length) {
+          toast("请先选择分类", "warning");
+          return;
+        }
+        confirmAction("批量删除分类", `确定要删除选中的 ${checkedIds.length} 个分类吗？`, () => {
+          const topic = getCategory(state.selectedTopicId);
+          topic.children = topic.children.filter(item => !checkedIds.includes(item.id));
+          toast("批量删除成功");
+          renderSubCategories();
+        });
+      });
+
+      $("#recommendTableMount").addEventListener("click", event => {
+        const actionEl = event.target.closest("[data-action]");
+        if (!actionEl) return;
+        const id = actionEl.dataset.id;
+        const action = actionEl.dataset.action;
+        if (action === "move-up") moveRecommend(id, -1);
+        if (action === "move-down") moveRecommend(id, 1);
+        if (action === "preview") previewContent(id);
+        if (action === "cancel-recommend") toggleRecommend(id);
+      });
+
+      $("#openRecommendPickerBtn").addEventListener("click", () => {
+        state.selectedPickerIds.clear();
+        renderPicker();
+        openModal("recommendPickerBackdrop");
+      });
+
+      $("#saveRecommendBtn").addEventListener("click", () => {
+        state.lastRecommendUpdate = "2026-06-16 10:00";
+        toast("排序已保存");
+        renderRecommend();
+      });
+
+      $("#pickerSearchBtn").addEventListener("click", () => {
+        state.pickerFilters.keyword = $("#pickerKeyword").value;
+        state.pickerFilters.categoryId = $("#pickerCategory").value;
+        state.pickerFilters.subCategoryId = $("#pickerSubCategory").value;
+        renderPicker();
+      });
+
+      $("#pickerTableMount").addEventListener("change", event => {
+        if (!event.target.classList.contains("picker-check")) return;
+        const id = Number(event.target.dataset.id);
+        if (event.target.checked) {
+          if (recommendedList().length + state.selectedPickerIds.size >= MAX_RECOMMEND) {
+            event.target.checked = false;
+            toast("每日推荐数量已达上限", "warning");
+            return;
+          }
+          state.selectedPickerIds.add(id);
+        } else {
+          state.selectedPickerIds.delete(id);
+        }
+      });
+
+      $("#confirmRecommendPickBtn").addEventListener("click", confirmPickerSelection);
+
+      $("#statsSearchBtn").addEventListener("click", () => {
+        state.statsFilters = {
+          keyword: $("#statsKeyword").value,
+          categoryId: $("#statsCategory").value,
+          subCategoryId: $("#statsSubCategory").value,
+          source: $("#statsSource").value
+        };
+        renderStats();
+      });
+
+      $("#statsResetBtn").addEventListener("click", () => {
+        state.statsFilters = { keyword: "", categoryId: "", subCategoryId: "", source: "" };
+        $("#statsKeyword").value = "";
+        $("#statsSource").value = "";
+        syncSelects();
+        renderStats();
+      });
+
+      $("#statsTableMount").addEventListener("click", event => {
+        const actionEl = event.target.closest("[data-action]");
+        if (!actionEl) return;
+        if (actionEl.dataset.action === "preview") previewContent(actionEl.dataset.id);
+        if (actionEl.dataset.action === "toggle-recommend") toggleRecommend(actionEl.dataset.id);
+      });
+
+      document.addEventListener("click", event => {
+        if (event.target.classList.contains("modal-backdrop")) {
+          event.target.classList.remove("show");
+        }
+      });
+
+      document.addEventListener("click", event => {
+        if (event.target.id === "mockPlayBtn") {
+          event.target.textContent = event.target.textContent === "▶" ? "Ⅱ" : "▶";
+          toast(event.target.textContent === "Ⅱ" ? "开始预览音频" : "已暂停预览");
+        }
+      });
+    }
+
+    function simulateLoading(id, callback) {
+      const loading = $(`#${id}`);
+      loading.classList.add("show");
+      setTimeout(() => {
+        callback();
+        loading.classList.remove("show");
+      }, 320);
+    }
+
+    function init() {
+      renderAll();
+      bindEvents();
+    }
+
+    init();
+  </script>
+</body>
+</html>
